@@ -139,7 +139,7 @@ fun DiaryScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
                         else -> d.copy(glucose = d.glucose.filterNot { it.id == r.id })
                     }
                 }
-                if (r.kind == "inj") Reminders.schedule(ctx)
+                if (r.kind == "inj") Reminders.sync(ctx)
                 toDelete = null
             },
             onDismiss = { toDelete = null },

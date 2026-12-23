@@ -1,7 +1,9 @@
 package app.pendia.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.pendia.R
 import app.pendia.data.Catalog
 import app.pendia.data.Medication
@@ -87,7 +90,7 @@ fun SetupScreen() {
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Toast.makeText(ctx, R.string.notif_denied, Toast.LENGTH_LONG).show()
-        Reminders.schedule(ctx)
+        Reminders.sync(ctx)
     }
 
     fun finish() {
@@ -110,7 +113,7 @@ fun SetupScreen() {
             )
         }
         if (!ok) return
-        Reminders.schedule(ctx)
+        Reminders.sync(ctx)
         if (reminderOn && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -323,6 +326,30 @@ fun ReminderEditor(reminder: Reminder, daily: Boolean, onChange: (Reminder) -> U
             PickerField(stringResource(R.string.reminder_time), Fmt.time(t, loc)) {
                 pickTime(ctx, t) { onChange(reminder.copy(hour = it.hour, minute = it.minute)) }
             }
+        }
+    }
+}
+
+/** Hinweis, wenn die Erinnerung an ist, Android sie aber blockiert. Prüft bei jeder Rückkehr in die App neu. */
+@Composable
+fun ReminderBlockedHint(reminder: Reminder, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    var blocked by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(reminder) {
+        blocked = reminder.enabled && !Reminders.canNotify(ctx)
+        // Erlaubnis gerade erteilt: eine fällige Erinnerung kommt sofort
+        if (reminder.enabled && !blocked) Reminders.sync(ctx)
+        onPauseOrDispose { }
+    }
+    if (!blocked) return
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.reminder_blocked), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                )
+            }) { Text(stringResource(R.string.reminder_allow)) }
         }
     }
 }

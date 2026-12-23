@@ -221,4 +221,7 @@
     <string name="import_too_new">Diese Sicherung stammt aus einer neueren Pendia-Version. Aktualisiere erst die App. Deine Daten sind unverändert.</string>
     <string name="import_broken">Diese Sicherung ist beschädigt (fehlerhafte Einträge: %1$d). Deine Daten sind unverändert.</string>
     <string name="import_summary">Spritzen: %1$d, Gewichte: %2$d, Beschwerden: %3$d, Blutzuckerwerte: %4$d</string>
+    <string name="notif_text_missed">Dein Spritztag war am %1$s, und seitdem ist keine Spritze eingetragen. Falls du sie vergessen hast: Unter „Wissen“ steht, was gilt.</string>
+    <string name="reminder_blocked">Android blockiert die Benachrichtigungen von Pendia. Deine Erinnerung kommt so nicht an.</string>
+    <string name="reminder_allow">Benachrichtigungen erlauben</string>
 </resources>

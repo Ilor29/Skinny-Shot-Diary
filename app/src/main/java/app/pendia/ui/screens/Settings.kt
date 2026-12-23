@@ -117,11 +117,12 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
         SectionCard(stringResource(R.string.settings_reminder)) {
             ReminderEditor(data.reminder, Reminders.isDaily(data)) { r ->
                 ctx.save { it.copy(reminder = r) }
-                Reminders.schedule(ctx)
+                Reminders.sync(ctx)
                 if (r.enabled && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) {
                     notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
+            ReminderBlockedHint(data.reminder)
         }
 
         SectionCard(stringResource(R.string.settings_med)) {
@@ -199,7 +200,7 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
             text = stringResource(R.string.delete_all_confirm_text),
             confirm = stringResource(R.string.delete_all_button),
             onConfirm = {
-                if (repo.deleteAll()) Reminders.schedule(ctx)
+                if (repo.deleteAll()) Reminders.sync(ctx)
                 else Toast.makeText(ctx, R.string.save_failed, Toast.LENGTH_LONG).show()
                 confirmDeleteAll = false
             },
@@ -217,7 +218,7 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
             confirm = stringResource(R.string.import_replace),
             onConfirm = {
                 if (ctx.save { incoming }) {
-                    Reminders.schedule(ctx)
+                    Reminders.sync(ctx)
                     Toast.makeText(ctx, R.string.import_ok, Toast.LENGTH_SHORT).show()
                 }
                 pendingImport = null

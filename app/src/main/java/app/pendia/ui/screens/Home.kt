@@ -97,6 +97,8 @@ fun HomeScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
             }
         }
 
+        if (data.reminder.enabled) item { ReminderBlockedHint(data.reminder) }
+
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { open("weight") }) { Text(stringResource(R.string.action_weight)) }

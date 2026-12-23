@@ -1,6 +1,5 @@
 package app.pendia.reminder
 
-import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,8 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,6 +14,7 @@ import app.pendia.MainActivity
 import app.pendia.R
 import app.pendia.data.AppData
 import app.pendia.repo
+import app.pendia.ui.Fmt
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -51,11 +49,61 @@ object Reminders {
 
     fun isDaily(data: AppData) = (data.activeMedication?.intervalDays ?: 7) == 1
 
-    fun schedule(ctx: Context) {
+    sealed interface Decision {
+        data object Nothing : Decision
+        /** Für diesen Termin ist nichts mehr zu tun, weil schon eingetragen wurde. */
+        data class Done(val slot: LocalDateTime) : Decision
+        data class Show(val slot: LocalDateTime) : Decision
+    }
+
+    /**
+     * Ist seit [handled] ein Termin fällig geworden, der noch keine Erinnerung hatte?
+     * Holt verpasste Termine nach (Handy war aus), aber nur kurz: täglich 12 Stunden, wöchentlich 3 Tage.
+     */
+    fun decide(data: AppData, now: LocalDateTime, handled: LocalDateTime): Decision {
+        val daily = isDaily(data)
+        val slot = nextTrigger(data, now)?.minusDays(if (daily) 1 else 7) ?: return Decision.Nothing
+        if (!slot.isAfter(handled)) return Decision.Nothing
+        if (loggedSince(data, slot)) return Decision.Done(slot)
+        val until = if (daily) slot.plusHours(12) else slot.plusDays(3)
+        return if (now.isAfter(until)) Decision.Nothing else Decision.Show(slot)
+    }
+
+    private fun loggedSince(data: AppData, slot: LocalDateTime) =
+        data.injections.any { !LocalDateTime.parse(it.dateTime).toLocalDate().isBefore(slot.toLocalDate()) }
+
+    /** Zeigt eine fällige Erinnerung und plant die nächste. Darf jederzeit und beliebig oft laufen. */
+    fun sync(ctx: Context, now: LocalDateTime = LocalDateTime.now()) {
+        val data = ctx.repo.data.value
+        val prefs = ctx.getSharedPreferences("erinnerung", Context.MODE_PRIVATE)
+        val plan = "${data.reminder}|${isDaily(data)}"
+        // Neu eingestellt, erster Start oder Uhr zurückgestellt: ab jetzt zählen, nichts nachholen.
+        val handled = prefs.getString("handled", null)
+            ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+            ?.takeIf { prefs.getString("plan", null) == plan && !it.isAfter(now) }
+            ?: now
+
+        val done = when (val d = decide(data, now, handled)) {
+            is Decision.Show -> if (show(ctx, d.slot, now)) d.slot else handled
+            is Decision.Done -> {
+                NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
+                d.slot
+            }
+            Decision.Nothing -> {
+                // Nach der Erinnerung eingetragen: Hinweis wegräumen
+                if (loggedSince(data, handled)) NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
+                handled
+            }
+        }
+        prefs.edit().putString("plan", plan).putString("handled", done.toString()).apply()
+        planNext(ctx, nextTrigger(data, now))
+    }
+
+    private fun planNext(ctx: Context, next: LocalDateTime?) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val pi = pendingIntent(ctx)
         am.cancel(pi)
-        val next = nextTrigger(ctx.repo.data.value) ?: return
+        if (next == null) return
         val millis = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         // Kein exakter Alarm nötig: wenige Minuten Verzögerung sind bei einer Spritzen-Erinnerung in Ordnung.
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
@@ -67,42 +115,52 @@ object Reminders {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    fun canNotify(ctx: Context): Boolean =
-        Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    /** false, wenn die Erlaubnis fehlt oder Benachrichtigungen in Android abgeschaltet sind. */
+    fun canNotify(ctx: Context): Boolean {
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+        val channel = ctx.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL)
+        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
-    fun show(ctx: Context) {
-        if (!canNotify(ctx)) return
-        val data = ctx.repo.data.value
-        if (!data.reminder.enabled) return
+    private fun show(ctx: Context, slot: LocalDateTime, now: LocalDateTime): Boolean {
+        if (!canNotify(ctx)) return false
+        // Vor Android 13 kennt nur der Bildschirm die in der App gewählte Sprache, der Hintergrund nicht.
+        val texts = ContextCompat.getContextForLanguage(ctx)
+        val text = when {
+            slot.toLocalDate() != now.toLocalDate() ->
+                texts.getString(R.string.notif_text_missed, Fmt.date(slot.toLocalDate(), texts.resources.configuration.locales[0]))
+            isDaily(ctx.repo.data.value) -> texts.getString(R.string.notif_text_daily)
+            else -> texts.getString(R.string.notif_text)
+        }
         val open = PendingIntent.getActivity(
             ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE
         )
-        val text = ctx.getString(if (isDaily(data)) R.string.notif_text_daily else R.string.notif_text)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(ctx.getString(R.string.notif_title))
+            .setContentTitle(texts.getString(R.string.notif_title))
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        try {
+        return try {
             NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID, n)
+            true
         } catch (_: SecurityException) {
+            false
         }
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Reminders.show(context)
-        Reminders.schedule(context)
+        Reminders.sync(context)
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Reminders.schedule(context)
+        Reminders.sync(context)
     }
 }

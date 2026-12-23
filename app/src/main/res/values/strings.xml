@@ -225,4 +225,7 @@
     <string name="import_too_new">This backup comes from a newer version of Pendia. Update the app first. Your data has not been changed.</string>
     <string name="import_broken">This backup is damaged (faulty entries: %1$d). Your data has not been changed.</string>
     <string name="import_summary">injections: %1$d, weights: %2$d, symptoms: %3$d, blood sugar readings: %4$d</string>
+    <string name="notif_text_missed">Your injection day was %1$s and no injection has been logged since. If you missed it, see “Knowledge” for what applies.</string>
+    <string name="reminder_blocked">Android is blocking notifications from Pendia. Your reminder will not reach you.</string>
+    <string name="reminder_allow">Allow notifications</string>
 </resources>

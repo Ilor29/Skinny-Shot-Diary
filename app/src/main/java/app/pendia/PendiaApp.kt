@@ -15,7 +15,7 @@ class PendiaApp : Application() {
         super.onCreate()
         repo = Repository(this)
         Reminders.createChannel(this)
-        Reminders.schedule(this)
+        Reminders.sync(this)
     }
 }
 

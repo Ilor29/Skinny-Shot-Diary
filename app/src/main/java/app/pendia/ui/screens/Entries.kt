@@ -101,7 +101,7 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
                 )
             }
             if (!ok) return@FormScreen
-            Reminders.schedule(ctx)
+            Reminders.sync(ctx)
             saved(ctx)
             onClose()
         },
@@ -288,7 +288,7 @@ fun ChangeMedicationScreen(data: AppData, onClose: () -> Unit) {
                 d.copy(medications = ended + Medication(productKey = productKey, customName = customName.trim(), startDate = startDate, intervalDays = interval))
             }
             if (!ok) return@FormScreen
-            Reminders.schedule(ctx)
+            Reminders.sync(ctx)
             saved(ctx)
             onClose()
         },
