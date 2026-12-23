@@ -109,6 +109,20 @@ def set_clock(when):
     print("      Uhr:", sh(f"date {when:%m%d%H%M%Y.%S}").strip(), flush=True)
 
 
+def restart_android(then=None):
+    """Startet Android neu, ohne den Emulator zu verlieren. Apps bekommen danach BOOT_COMPLETED."""
+    sh("setprop sys.boot_completed 0; setprop ctl.restart zygote", check=False)
+    if then:
+        set_clock(then)
+    time.sleep(5)
+    adb("wait-for-device")
+    end = time.time() + 180
+    while sh("getprop sys.boot_completed", check=False).strip() != "1" and time.time() < end:
+        time.sleep(2)
+    time.sleep(20)
+    sh("input keyevent 82; wm dismiss-keyguard", check=False)
+
+
 def notification():
     out = sh("dumpsys notification --noredact")
     part = [b for b in out.split("NotificationRecord(") if f"pkg={PKG}" in b[:200]]
@@ -136,14 +150,7 @@ def main():
     adb("install", APK)
     # Sprache und Zeitzone festlegen, dafür startet die Oberfläche von Android einmal neu
     sh(f"setprop persist.sys.locale {'de-DE' if DE else 'en-US'}; setprop persist.sys.timezone Europe/Berlin")
-    sh("setprop sys.boot_completed 0; setprop ctl.restart zygote", check=False)
-    time.sleep(5)
-    adb("wait-for-device")
-    end = time.time() + 180
-    while sh("getprop sys.boot_completed", check=False).strip() != "1" and time.time() < end:
-        time.sleep(2)
-    time.sleep(20)
-    sh("input keyevent 82; wm dismiss-keyguard", check=False)
+    restart_android()
     global boot
     boot = sh("pidof system_server").strip()
     day = dt.date.today()
@@ -250,12 +257,20 @@ def main():
     sh("input keyevent BACK")
     time.sleep(1)
 
-    # --- Handy war zur Erinnerungszeit aus: eine Woche später um 11 Uhr
+    # --- Neustart über die Erinnerungszeit hinweg, ohne die App zu öffnen
     sh("input keyevent HOME")
-    set_clock(dt.datetime.combine(day + dt.timedelta(days=7), dt.time(8, 30)))
+    set_clock(dt.datetime.combine(day + dt.timedelta(days=7), dt.time(8, 50)))
+    time.sleep(3)
+    restart_android(then=dt.datetime.combine(day + dt.timedelta(days=7), dt.time(9, 5)))
+    text = wait_notification(90)
+    assert text and t("Heute ist dein Spritztag", "Today is your injection day") in text, text
+    ok("Nach einem Neustart kommt die Erinnerung von allein")
+
+    # --- App wurde beendet und der Alarm gelöscht: zwei Wochen später um 11 Uhr geöffnet
+    set_clock(dt.datetime.combine(day + dt.timedelta(days=14), dt.time(8, 30)))
     time.sleep(2)
-    sh(f"am force-stop {PKG}")  # löscht auch den Alarm, wie ein ausgeschaltetes Handy
-    set_clock(dt.datetime.combine(day + dt.timedelta(days=7), dt.time(11, 0)))
+    sh(f"am force-stop {PKG}")  # löscht auch Alarm und Hinweise
+    set_clock(dt.datetime.combine(day + dt.timedelta(days=14), dt.time(11, 0)))
     time.sleep(2)
     launch()
     text = wait_notification(20)
