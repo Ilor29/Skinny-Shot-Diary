@@ -61,6 +61,6 @@ Vor jeder neuen Version in `app/build.gradle.kts` erhöhen:
 - **Play App Signing** einschalten. Dann ist dein Schlüssel nur ein Upload-Schlüssel und kann bei Verlust über Google ersetzt werden.
 - **Datensicherheit (Data safety):** Pendia erhebt und teilt keine Daten. Alles bleibt auf dem Gerät, die App hat keine Internet-Berechtigung.
 - **Gesundheits-Apps-Deklaration:** Kategorie „Medikamenten- und Behandlungsmanagement“. Kein Medizinprodukt.
-- **Datenschutzerklärung:** muss als Webadresse angegeben werden, Entwurf siehe `docs/datenschutz_v1.md`.
+- **Datenschutzerklärung:** muss als Webadresse angegeben werden, Entwurf siehe `docs/datenschutz_v2.md`.
 - **Zielgruppe:** Erwachsene (18+).
 - Vorher: Markenrecherche „Pendia“ (DPMA, EUIPO, USPTO).

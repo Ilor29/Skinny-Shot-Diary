@@ -3,11 +3,12 @@
 Android-App (APK) für Menschen, die eine GLP-1-Spritze nutzen (Typ-2-Diabetes oder Übergewicht). Deutsch und Englisch, ohne Konto, alle Daten bleiben auf dem Handy.
 
 - [Marktrecherche v1](docs/recherche_v1.md)
-- [Konzept v2](docs/konzept_v2.md) (aktuell), [v1](docs/konzept_v1.md)
+- [Konzept v3](docs/konzept_v3.md) (aktuell), [v2](docs/konzept_v2.md), [v1](docs/konzept_v1.md)
+- [Aufgabenliste 0.3.0](docs/aufgaben_v1.md)
 - [Screenshots](docs/screenshots/)
 - [Icon-Entwürfe](docs/icon/)
 - [Signierte Version bauen v1](docs/release_anleitung_v1.md)
-- [Datenschutzerklärung, Entwurf v1](docs/datenschutz_v1.md)
+- [Datenschutzerklärung, Entwurf v2](docs/datenschutz_v2.md) (aktuell), [v1](docs/datenschutz_v1.md)
 - [Design v1 (Salbei)](docs/design_v1.md)
 
 ## APK holen
@@ -19,6 +20,12 @@ Android-App (APK) für Menschen, die eine GLP-1-Spritze nutzen (Typ-2-Diabetes o
 Das ist eine Test-APK. Bei jedem Build laufen auch die Tests, die Screenshots liegen unter Artifacts als `pendia-screenshots`.
 
 Für den Play Store: Actions → „Release bauen (signiert)“. Vorher einmal den Schlüssel anlegen, siehe [Anleitung](docs/release_anleitung_v1.md).
+
+## Tests
+
+- **Schnell, ohne Gerät:** `app/src/test`, läuft bei jedem Push.
+- **Auf echtem Android:** „Gerätetest (Emulator)“ bedient die Release-Version auf Android 10 und 16: Einrichtung, Alarm, PDF, Wiederherstellung, Löschen. Bilder und PDF liegen unter Artifacts.
+- `app/src/test/resources/sicherung_0.2.0.json` ist eine echte alte Sicherung. Sie muss immer lesbar bleiben.
 
 ## Lokal bauen
 
