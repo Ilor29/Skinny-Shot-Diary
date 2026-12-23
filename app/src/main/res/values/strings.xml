@@ -156,9 +156,9 @@
     <string name="export_json">Export data (backup)</string>
     <string name="import_json">Import data</string>
     <string name="import_confirm_title">Replace your data?</string>
-    <string name="import_confirm_text">The backup will replace all data currently in Pendia.</string>
+    <string name="import_confirm_text">The backup contains %1$s.\n\nIt will replace all data currently in Pendia.</string>
     <string name="import_replace">Replace data</string>
-    <string name="import_failed">This file could not be read. Pick a backup created with Pendia.</string>
+    <string name="import_failed">This is not a Pendia backup. Your data has not been changed.</string>
     <string name="import_ok">Data imported</string>
     <string name="export_ok">Backup saved</string>
     <string name="export_failed">The backup could not be saved. Try another location.</string>
@@ -216,4 +216,13 @@
     <string name="se_injection_site">Injection site reaction</string>
     <string name="se_hair_loss">Hair loss</string>
     <string name="se_other">Other</string>
+    <string name="understood">Got it</string>
+    <string name="save_failed">This could not be saved. Your storage may be full. Free up some space and try again.</string>
+    <string name="issue_title">Your data</string>
+    <string name="issue_restored">The file with your entries was damaged. Pendia loaded its second copy. Please check your diary to see if everything is there.</string>
+    <string name="issue_repaired">Some entries were damaged and could not be read. All others are still there. Please check your diary to see what is missing.</string>
+    <string name="issue_lost">Your entries could not be read. If you have a backup, set up Pendia quickly and restore it under “Settings → Import data”.</string>
+    <string name="import_too_new">This backup comes from a newer version of Pendia. Update the app first. Your data has not been changed.</string>
+    <string name="import_broken">This backup is damaged (faulty entries: %1$d). Your data has not been changed.</string>
+    <string name="import_summary">injections: %1$d, weights: %2$d, symptoms: %3$d, blood sugar readings: %4$d</string>
 </resources>

@@ -152,9 +152,9 @@
     <string name="export_json">Daten exportieren (Sicherung)</string>
     <string name="import_json">Daten importieren</string>
     <string name="import_confirm_title">Daten ersetzen?</string>
-    <string name="import_confirm_text">Die Sicherung ersetzt alle Daten, die jetzt in Pendia sind.</string>
+    <string name="import_confirm_text">Die Sicherung enthält %1$s.\n\nSie ersetzt alle Daten, die jetzt in Pendia sind.</string>
     <string name="import_replace">Daten ersetzen</string>
-    <string name="import_failed">Die Datei ließ sich nicht lesen. Wähle eine Sicherung, die mit Pendia erstellt wurde.</string>
+    <string name="import_failed">Das ist keine Sicherung von Pendia. Deine Daten sind unverändert.</string>
     <string name="import_ok">Daten importiert</string>
     <string name="export_ok">Sicherung gespeichert</string>
     <string name="export_failed">Die Sicherung ließ sich nicht speichern. Versuch einen anderen Speicherort.</string>
@@ -212,4 +212,13 @@
     <string name="se_injection_site">Reaktion an der Einstichstelle</string>
     <string name="se_hair_loss">Haarausfall</string>
     <string name="se_other">Sonstiges</string>
+    <string name="understood">Verstanden</string>
+    <string name="save_failed">Das ließ sich nicht speichern. Vielleicht ist der Speicher voll. Schaff etwas Platz und versuch es noch einmal.</string>
+    <string name="issue_title">Deine Daten</string>
+    <string name="issue_restored">Die Datei mit deinen Einträgen war beschädigt. Pendia hat die Zweitschrift geladen. Schau kurz im Tagebuch nach, ob alles da ist.</string>
+    <string name="issue_repaired">Einige Einträge waren beschädigt und ließen sich nicht lesen. Alle anderen sind noch da. Schau kurz im Tagebuch nach, was fehlt.</string>
+    <string name="issue_lost">Deine Einträge ließen sich nicht lesen. Wenn du eine Sicherung hast, richte Pendia kurz ein und spiel sie unter „Einstellungen → Daten importieren“ ein.</string>
+    <string name="import_too_new">Diese Sicherung stammt aus einer neueren Pendia-Version. Aktualisiere erst die App. Deine Daten sind unverändert.</string>
+    <string name="import_broken">Diese Sicherung ist beschädigt (fehlerhafte Einträge: %1$d). Deine Daten sind unverändert.</string>
+    <string name="import_summary">Spritzen: %1$d, Gewichte: %2$d, Beschwerden: %3$d, Blutzuckerwerte: %4$d</string>
 </resources>

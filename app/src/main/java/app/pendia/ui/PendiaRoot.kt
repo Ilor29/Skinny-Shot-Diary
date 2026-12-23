@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -13,6 +14,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pendia.R
+import app.pendia.data.LoadIssue
 import app.pendia.data.Repository
 import app.pendia.ui.screens.ChangeMedicationScreen
 import app.pendia.ui.screens.DiaryScreen
@@ -46,6 +49,8 @@ private data class Tab(val label: Int, val icon: ImageVector)
 @Composable
 fun PendiaRoot(repo: Repository) {
     val data by repo.data.collectAsStateWithLifecycle()
+    val issue by repo.loadIssue.collectAsStateWithLifecycle()
+    issue?.let { LoadIssueDialog(it, repo::issueSeen) }
     if (!data.setupDone) {
         SetupScreen()
         return
@@ -110,4 +115,24 @@ fun PendiaRoot(repo: Repository) {
             }
         }
     }
+}
+
+@Composable
+private fun LoadIssueDialog(issue: LoadIssue, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.issue_title)) },
+        text = {
+            Text(
+                stringResource(
+                    when (issue) {
+                        LoadIssue.RESTORED -> R.string.issue_restored
+                        LoadIssue.REPAIRED -> R.string.issue_repaired
+                        LoadIssue.LOST -> R.string.issue_lost
+                    }
+                )
+            )
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.understood)) } },
+    )
 }

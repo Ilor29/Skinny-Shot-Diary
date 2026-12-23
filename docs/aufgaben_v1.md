@@ -5,8 +5,8 @@ Zweig: `pendia-0.3.0` · Ausgangspunkt: 0.2.0 (`4d4c6a3`)
 | Nr. | Paket | Stand |
 |---|---|---|
 | 1 | Tests stabil, heutiges Verhalten abgesichert | fertig |
-| 2 | Datenverlust verhindern | offen |
-| 3 | Import prüfen | offen |
+| 2 | Datenverlust verhindern | fertig |
+| 3 | Import prüfen | fertig |
 | 4 | Erinnerung zuverlässig | offen |
 | 5 | Falsche Anzeigen beheben | offen |
 | 6 | PDF, Löschen, Export | offen |

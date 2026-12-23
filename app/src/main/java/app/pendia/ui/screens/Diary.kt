@@ -34,7 +34,7 @@ import app.pendia.data.GlucoseUnit
 import app.pendia.data.SideEffect
 import app.pendia.data.Site
 import app.pendia.reminder.Reminders
-import app.pendia.repo
+import app.pendia.save
 import app.pendia.ui.ConfirmDialog
 import app.pendia.ui.Fmt
 import app.pendia.ui.locale
@@ -131,7 +131,7 @@ fun DiaryScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
             text = stringResource(R.string.delete_confirm_text, r.title, r.dateLabel),
             confirm = stringResource(R.string.delete),
             onConfirm = {
-                ctx.repo.update { d ->
+                ctx.save { d ->
                     when (r.kind) {
                         "inj" -> d.copy(injections = d.injections.filterNot { it.id == r.id })
                         "w" -> d.copy(weights = d.weights.filterNot { it.id == r.id })

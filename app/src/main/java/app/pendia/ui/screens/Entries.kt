@@ -40,7 +40,7 @@ import app.pendia.data.SideEffectEntry
 import app.pendia.data.Site
 import app.pendia.data.WeightEntry
 import app.pendia.reminder.Reminders
-import app.pendia.repo
+import app.pendia.save
 import app.pendia.ui.BodyMap
 import app.pendia.ui.FormScreen
 import app.pendia.ui.Fmt
@@ -92,7 +92,7 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
                 doseError = true
                 return@FormScreen
             }
-            ctx.repo.update {
+            val ok = ctx.save {
                 it.copy(
                     injections = it.injections + Injection(
                         dateTime = LocalDate.parse(date).atTime(LocalTime.parse(time)).toString(),
@@ -100,6 +100,7 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
                     )
                 )
             }
+            if (!ok) return@FormScreen
             Reminders.schedule(ctx)
             saved(ctx)
             onClose()
@@ -158,7 +159,8 @@ fun WeightEntryScreen(onClose: () -> Unit) {
             kgError = k == null || k <= 0 || k > 500
             waistError = waist.isNotBlank() && (w == null || w <= 0)
             if (kgError || waistError) return@FormScreen
-            ctx.repo.update { it.copy(weights = it.weights + WeightEntry(date = date, kg = k!!, waistCm = w)) }
+            val ok = ctx.save { it.copy(weights = it.weights + WeightEntry(date = date, kg = k!!, waistCm = w)) }
+            if (!ok) return@FormScreen
             saved(ctx)
             onClose()
         },
@@ -182,7 +184,8 @@ fun SideEffectEntryScreen(onClose: () -> Unit) {
         title = stringResource(R.string.entry_se_title),
         onBack = onClose,
         onSave = {
-            ctx.repo.update { it.copy(sideEffects = it.sideEffects + SideEffectEntry(date = date, type = type, severity = severity, note = note.trim())) }
+            val ok = ctx.save { it.copy(sideEffects = it.sideEffects + SideEffectEntry(date = date, type = type, severity = severity, note = note.trim())) }
+            if (!ok) return@FormScreen
             saved(ctx)
             onClose()
         },
@@ -227,7 +230,7 @@ fun GlucoseEntryScreen(data: AppData, onClose: () -> Unit) {
             val v = Fmt.parse(value)
             error = v == null || v <= 0
             if (error) return@FormScreen
-            ctx.repo.update {
+            val ok = ctx.save {
                 it.copy(
                     glucose = it.glucose + GlucoseEntry(
                         dateTime = LocalDate.parse(date).atTime(LocalTime.parse(time)).toString(),
@@ -237,6 +240,7 @@ fun GlucoseEntryScreen(data: AppData, onClose: () -> Unit) {
                     )
                 )
             }
+            if (!ok) return@FormScreen
             saved(ctx)
             onClose()
         },
@@ -279,10 +283,11 @@ fun ChangeMedicationScreen(data: AppData, onClose: () -> Unit) {
                 nameError = true
                 return@FormScreen
             }
-            ctx.repo.update { d ->
+            val ok = ctx.save { d ->
                 val ended = d.medications.map { if (it.endDate == null) it.copy(endDate = startDate) else it }
                 d.copy(medications = ended + Medication(productKey = productKey, customName = customName.trim(), startDate = startDate, intervalDays = interval))
             }
+            if (!ok) return@FormScreen
             Reminders.schedule(ctx)
             saved(ctx)
             onClose()

@@ -34,10 +34,12 @@ import app.pendia.BuildConfig
 import app.pendia.R
 import app.pendia.data.AppData
 import app.pendia.data.Catalog
+import app.pendia.data.DataCheck
 import app.pendia.data.GlucoseUnit
 import app.pendia.reminder.Reminders
 import app.pendia.report.PdfReport
 import app.pendia.repo
+import app.pendia.save
 import app.pendia.ui.ConfirmDialog
 import app.pendia.ui.FormScreen
 import app.pendia.ui.Fmt
@@ -66,7 +68,7 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
     val loc = locale()
     val repo = ctx.repo
     var confirmDeleteAll by remember { mutableStateOf(false) }
-    var pendingImport by remember { mutableStateOf<String?>(null) }
+    var pendingImport by remember { mutableStateOf<AppData?>(null) }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Toast.makeText(ctx, R.string.notif_denied, Toast.LENGTH_LONG).show()
@@ -82,12 +84,21 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        pendingImport = try {
+        val text = try {
             ctx.contentResolver.openInputStream(uri)?.use { String(it.readBytes(), Charsets.UTF_8) }
         } catch (e: Exception) {
             null
         }
-        if (pendingImport == null) Toast.makeText(ctx, R.string.import_failed, Toast.LENGTH_LONG).show()
+        val problem = when (val r = DataCheck.readBackup(text.orEmpty())) {
+            is DataCheck.Backup.Ok -> {
+                pendingImport = r.data
+                null
+            }
+            is DataCheck.Backup.Broken -> ctx.getString(R.string.import_broken, r.count)
+            DataCheck.Backup.TooNew -> ctx.getString(R.string.import_too_new)
+            DataCheck.Backup.NotPendia -> ctx.getString(R.string.import_failed)
+        }
+        if (problem != null) Toast.makeText(ctx, problem, Toast.LENGTH_LONG).show()
     }
 
     FormScreen(title = stringResource(R.string.settings), onBack = onBack, onSave = null) {
@@ -105,7 +116,7 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
 
         SectionCard(stringResource(R.string.settings_reminder)) {
             ReminderEditor(data.reminder, Reminders.isDaily(data)) { r ->
-                repo.update { it.copy(reminder = r) }
+                ctx.save { it.copy(reminder = r) }
                 Reminders.schedule(ctx)
                 if (r.enabled && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) {
                     notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -122,33 +133,33 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
 
         SectionCard {
             SwitchRow(stringResource(R.string.settings_diabetes), stringResource(R.string.setup_diabetes_hint), data.diabetesMode) { on ->
-                repo.update { it.copy(diabetesMode = on) }
+                ctx.save { it.copy(diabetesMode = on) }
             }
             if (data.diabetesMode) {
                 Text(stringResource(R.string.settings_glucose_unit), style = MaterialTheme.typography.labelLarge)
-                RadioRow(stringResource(R.string.unit_mgdl), data.glucoseUnit == GlucoseUnit.MGDL) { repo.update { it.copy(glucoseUnit = GlucoseUnit.MGDL) } }
-                RadioRow(stringResource(R.string.unit_mmol), data.glucoseUnit == GlucoseUnit.MMOL) { repo.update { it.copy(glucoseUnit = GlucoseUnit.MMOL) } }
+                RadioRow(stringResource(R.string.unit_mgdl), data.glucoseUnit == GlucoseUnit.MGDL) { ctx.save { it.copy(glucoseUnit = GlucoseUnit.MGDL) } }
+                RadioRow(stringResource(R.string.unit_mmol), data.glucoseUnit == GlucoseUnit.MMOL) { ctx.save { it.copy(glucoseUnit = GlucoseUnit.MMOL) } }
             }
         }
 
         SectionCard(stringResource(R.string.settings_pen)) {
             val notSet = stringResource(R.string.not_set)
             PickerField(stringResource(R.string.pen_opened), data.pen.openedDate?.let { Fmt.date(LocalDate.parse(it), loc) } ?: notSet) {
-                pickDate(ctx, data.pen.openedDate?.let(LocalDate::parse) ?: LocalDate.now()) { d -> repo.update { it.copy(pen = it.pen.copy(openedDate = d.toString())) } }
+                pickDate(ctx, data.pen.openedDate?.let(LocalDate::parse) ?: LocalDate.now()) { d -> ctx.save { it.copy(pen = it.pen.copy(openedDate = d.toString())) } }
             }
             PickerField(stringResource(R.string.pen_unrefrigerated), data.pen.unrefrigeratedSince?.let { Fmt.date(LocalDate.parse(it), loc) } ?: notSet) {
-                pickDate(ctx, data.pen.unrefrigeratedSince?.let(LocalDate::parse) ?: LocalDate.now()) { d -> repo.update { it.copy(pen = it.pen.copy(unrefrigeratedSince = d.toString())) } }
+                pickDate(ctx, data.pen.unrefrigeratedSince?.let(LocalDate::parse) ?: LocalDate.now()) { d -> ctx.save { it.copy(pen = it.pen.copy(unrefrigeratedSince = d.toString())) } }
             }
             var limit by remember(data.pen.limitDays) { mutableStateOf(data.pen.limitDays?.toString() ?: "") }
             NumberField(stringResource(R.string.pen_limit), limit, { v ->
                 limit = v.filter { it.isDigit() }
-                repo.update { it.copy(pen = it.pen.copy(limitDays = limit.toIntOrNull()?.takeIf { d -> d in 1..365 })) }
+                ctx.save { it.copy(pen = it.pen.copy(limitDays = limit.toIntOrNull()?.takeIf { d -> d in 1..365 })) }
             }, null)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { repo.update { it.copy(pen = it.pen.copy(openedDate = LocalDate.now().toString(), unrefrigeratedSince = null)) } }) {
+                OutlinedButton(onClick = { ctx.save { it.copy(pen = it.pen.copy(openedDate = LocalDate.now().toString(), unrefrigeratedSince = null)) } }) {
                     Text(stringResource(R.string.pen_new))
                 }
-                TextButton(onClick = { repo.update { it.copy(pen = it.pen.copy(openedDate = null, unrefrigeratedSince = null)) } }) {
+                TextButton(onClick = { ctx.save { it.copy(pen = it.pen.copy(openedDate = null, unrefrigeratedSince = null)) } }) {
                     Text(stringResource(R.string.pen_clear))
                 }
             }
@@ -188,26 +199,26 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
             text = stringResource(R.string.delete_all_confirm_text),
             confirm = stringResource(R.string.delete_all_button),
             onConfirm = {
-                repo.deleteAll()
-                Reminders.schedule(ctx)
+                if (repo.deleteAll()) Reminders.schedule(ctx)
+                else Toast.makeText(ctx, R.string.save_failed, Toast.LENGTH_LONG).show()
                 confirmDeleteAll = false
             },
             onDismiss = { confirmDeleteAll = false },
         )
     }
 
-    pendingImport?.let { text ->
+    pendingImport?.let { incoming ->
         ConfirmDialog(
             title = stringResource(R.string.import_confirm_title),
-            text = stringResource(R.string.import_confirm_text),
+            text = stringResource(
+                R.string.import_confirm_text,
+                stringResource(R.string.import_summary, incoming.injections.size, incoming.weights.size, incoming.sideEffects.size, incoming.glucose.size),
+            ),
             confirm = stringResource(R.string.import_replace),
             onConfirm = {
-                try {
-                    repo.importJson(text)
+                if (ctx.save { incoming }) {
                     Reminders.schedule(ctx)
                     Toast.makeText(ctx, R.string.import_ok, Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
-                    Toast.makeText(ctx, R.string.import_failed, Toast.LENGTH_LONG).show()
                 }
                 pendingImport = null
             },

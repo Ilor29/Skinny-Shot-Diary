@@ -1,6 +1,7 @@
 package app.pendia
 
 import app.pendia.data.AppData
+import app.pendia.data.DataCheck
 import app.pendia.data.Medication
 import app.pendia.data.Reminder
 import app.pendia.data.Repository
@@ -39,7 +40,7 @@ class CoreTest {
     @Test
     fun sicherungAus020WirdVollstaendigGelesen() {
         val r = Repository(ctx)
-        r.importJson(TestData.backup020())
+        r.update { (DataCheck.readBackup(TestData.backup020()) as DataCheck.Backup.Ok).data }
         val d = r.data.value
         assertEquals(listOf(2, 3, 2, 1, 3), listOf(d.medications.size, d.injections.size, d.weights.size, d.sideEffects.size, d.glucose.size))
         assertEquals("m2", d.activeMedication?.id)
@@ -56,7 +57,7 @@ class CoreTest {
         val text = r.exportJson()
         r.deleteAll()
         assertEquals(AppData(), r.data.value)
-        r.importJson(text)
+        r.update { (DataCheck.readBackup(text) as DataCheck.Backup.Ok).data }
         assertEquals(d, r.data.value)
     }
 

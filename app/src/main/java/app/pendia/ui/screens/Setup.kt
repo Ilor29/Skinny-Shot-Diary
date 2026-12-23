@@ -55,7 +55,7 @@ import app.pendia.data.Medication
 import app.pendia.data.Reminder
 import app.pendia.data.WeightEntry
 import app.pendia.reminder.Reminders
-import app.pendia.repo
+import app.pendia.save
 import app.pendia.ui.Fmt
 import app.pendia.ui.NumberField
 import app.pendia.ui.PickerField
@@ -97,7 +97,7 @@ fun SetupScreen() {
             return
         }
         val time = LocalTime.parse(reminderTime)
-        ctx.repo.update { d ->
+        val ok = ctx.save { d ->
             d.copy(
                 setupDone = true,
                 disclaimerAccepted = true,
@@ -106,9 +106,10 @@ fun SetupScreen() {
                     Medication(productKey = productKey, customName = customName.trim(), startDate = startDate, intervalDays = interval)
                 ),
                 reminder = Reminder(reminderOn, reminderDay, time.hour, time.minute),
-                weights = if (kg != null) listOf(WeightEntry(date = LocalDate.now().toString(), kg = kg)) else d.weights,
+                weights = if (kg != null) d.weights + WeightEntry(date = LocalDate.now().toString(), kg = kg) else d.weights,
             )
         }
+        if (!ok) return
         Reminders.schedule(ctx)
         if (reminderOn && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
