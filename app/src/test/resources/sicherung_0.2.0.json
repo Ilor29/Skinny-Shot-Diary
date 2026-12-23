@@ -1,0 +1,114 @@
+{
+    "schema": 1,
+    "setupDone": true,
+    "disclaimerAccepted": true,
+    "diabetesMode": true,
+    "glucoseUnit": "mgdl",
+    "medications": [
+        {
+            "id": "m1",
+            "productKey": "sema_ozempic",
+            "customName": "",
+            "startDate": "2026-05-04",
+            "endDate": "2026-08-03",
+            "intervalDays": 7
+        },
+        {
+            "id": "m2",
+            "productKey": "tirz_mounjaro",
+            "customName": "",
+            "startDate": "2026-08-03",
+            "endDate": null,
+            "intervalDays": 7
+        }
+    ],
+    "injections": [
+        {
+            "id": "i1",
+            "dateTime": "2026-05-04T19:30",
+            "medicationId": "m1",
+            "doseMg": 0.25,
+            "site": "BELLY_LEFT_LOWER",
+            "note": "Erste Spritze"
+        },
+        {
+            "id": "i2",
+            "dateTime": "2026-08-03T19:30",
+            "medicationId": "m2",
+            "doseMg": 2.5,
+            "site": "THIGH_LEFT",
+            "note": ""
+        },
+        {
+            "id": "i3",
+            "dateTime": "2026-08-10T08:00",
+            "medicationId": "m2",
+            "doseMg": null,
+            "site": null,
+            "note": ""
+        }
+    ],
+    "weights": [
+        {
+            "id": "w1",
+            "date": "2026-05-04",
+            "kg": 104.0,
+            "waistCm": 112.5
+        },
+        {
+            "id": "w2",
+            "date": "2026-08-10",
+            "kg": 97.4,
+            "waistCm": null
+        }
+    ],
+    "sideEffects": [
+        {
+            "id": "s1",
+            "date": "2026-05-06",
+            "type": "NAUSEA",
+            "severity": 2,
+            "note": "nach dem Essen"
+        }
+    ],
+    "glucose": [
+        {
+            "id": "g1",
+            "dateTime": "2026-05-05T07:00",
+            "kind": "fasting",
+            "value": 142.0,
+            "unit": "mgdl",
+            "hypo": false,
+            "note": ""
+        },
+        {
+            "id": "g2",
+            "dateTime": "2026-08-05T07:00",
+            "kind": "hba1c",
+            "value": 6.9,
+            "unit": "percent",
+            "hypo": false,
+            "note": ""
+        },
+        {
+            "id": "g3",
+            "dateTime": "2026-08-06T07:00",
+            "kind": "other",
+            "value": 3.2,
+            "unit": "mmol",
+            "hypo": true,
+            "note": ""
+        }
+    ],
+    "reminder": {
+        "enabled": true,
+        "dayOfWeek": 1,
+        "hour": 19,
+        "minute": 30
+    },
+    "pen": {
+        "openedDate": "2026-08-03",
+        "unrefrigeratedSince": null,
+        "limitDays": 21
+    }
+}

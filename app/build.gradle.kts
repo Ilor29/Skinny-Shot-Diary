@@ -51,6 +51,12 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Jede Testklasse in einem eigenen Prozess: Tests stören sich nicht gegenseitig und laufen parallel.
+        unitTests.all {
+            it.setForkEvery(1)
+            it.maxParallelForks = 2
+            it.maxHeapSize = "2g"
+        }
     }
     buildFeatures {
         compose = true
