@@ -31,7 +31,7 @@ def sh(cmd, check=True):
 
 
 API = int(sh("getprop ro.build.version.sdk"))
-DE = API >= 33  # Erst ab Android 13 lässt sich die App-Sprache von außen setzen
+DE = API >= 33  # Beide Sprachen abdecken: neues Android auf Deutsch, altes auf Englisch
 
 
 def t(de, en):
@@ -105,9 +105,8 @@ def data():
 
 
 def set_clock(when):
-    sh(f"date {when:%m%d%H%M%Y.%S}")
-    if API >= 29:
-        sh("am broadcast -a android.intent.action.TIME_SET", check=False)
+    # Android merkt den Zeitsprung selbst und verschickt TIME_SET an die Apps
+    print("      Uhr:", sh(f"date {when:%m%d%H%M%Y.%S}").strip(), flush=True)
 
 
 def notification():
@@ -135,10 +134,18 @@ def main():
     sh("cmd overlay enable com.android.internal.systemui.navbar.threebutton", check=False)
     adb("uninstall", PKG, check=False)
     adb("install", APK)
-    if DE:
-        sh(f"cmd locale set-app-locales {PKG} --user 0 --locales de-DE")
-    # Zeitzone fest, Uhr auf heute 08:55
-    sh("setprop persist.sys.timezone Europe/Berlin")
+    # Sprache und Zeitzone festlegen, dafür startet die Oberfläche von Android einmal neu
+    sh(f"setprop persist.sys.locale {'de-DE' if DE else 'en-US'}; setprop persist.sys.timezone Europe/Berlin")
+    sh("setprop sys.boot_completed 0; setprop ctl.restart zygote", check=False)
+    time.sleep(5)
+    adb("wait-for-device")
+    end = time.time() + 180
+    while sh("getprop sys.boot_completed", check=False).strip() != "1" and time.time() < end:
+        time.sleep(2)
+    time.sleep(20)
+    sh("input keyevent 82; wm dismiss-keyguard", check=False)
+    global boot
+    boot = sh("pidof system_server").strip()
     day = dt.date.today()
     set_clock(dt.datetime.combine(day, dt.time(8, 55)))
 
@@ -270,8 +277,15 @@ def main():
     ok("Kein Absturz im Protokoll")
 
 
+boot = ""
 try:
     main()
 finally:
-    (OUT / f"api{API}_logcat.txt").write_text(adb("logcat", "-d", "-t", "3000", check=False))
+    for name, cmd in {
+        "logcat": f"logcat -d -v time | grep -iE 'pendia|system_server|Watchdog|FATAL|AndroidRuntime|AlarmManager|BOOT_COMPLETED'",
+        "benachrichtigungen": "dumpsys notification --noredact",
+        "alarme": "dumpsys alarm | grep -B3 -A12 pendia",
+        "zustand": f"date; echo 'system_server vorher {boot} jetzt'; pidof system_server; cat /data/data/{PKG}/shared_prefs/erinnerung.xml; ls -l {FILES}",
+    }.items():
+        (OUT / f"api{API}_{name}.txt").write_text(sh(cmd, check=False))
 print("GERÄTETEST BESTANDEN")
