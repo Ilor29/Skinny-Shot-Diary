@@ -48,10 +48,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pendia.R
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -68,6 +70,12 @@ object Fmt {
     fun num(v: Double, loc: Locale, maxFraction: Int = 2): String =
         NumberFormat.getNumberInstance(loc).apply { maximumFractionDigits = maxFraction }.format(v)
 
+    /** Für Eingabefelder: ohne Tausenderpunkt und ungerundet, damit [parse] genau denselben Wert liest. */
+    fun input(v: Double, loc: Locale): String {
+        val plain = v.toBigDecimal().stripTrailingZeros().toPlainString()
+        return if (DecimalFormatSymbols.getInstance(loc).decimalSeparator == ',') plain.replace('.', ',') else plain
+    }
+
     /** Nimmt Komma und Punkt an. */
     fun parse(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()
 }
@@ -78,9 +86,11 @@ fun locale(): Locale = LocalConfiguration.current.locales[0]
 @Composable
 fun isGerman(): Boolean = locale().language == "de"
 
-fun pickDate(ctx: Context, initial: LocalDate, max: LocalDate? = LocalDate.now(), onPick: (LocalDate) -> Unit) {
+fun pickDate(ctx: Context, initial: LocalDate, max: LocalDate? = LocalDate.now(), min: LocalDate? = null, onPick: (LocalDate) -> Unit) {
     val dlg = DatePickerDialog(ctx, { _, y, m, d -> onPick(LocalDate.of(y, m + 1, d)) }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
-    if (max != null) dlg.datePicker.maxDate = max.atTime(23, 59).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val zone = ZoneId.systemDefault()
+    if (min != null) dlg.datePicker.minDate = min.atStartOfDay(zone).toInstant().toEpochMilli()
+    if (max != null) dlg.datePicker.maxDate = max.atTime(23, 59).atZone(zone).toInstant().toEpochMilli()
     dlg.show()
 }
 

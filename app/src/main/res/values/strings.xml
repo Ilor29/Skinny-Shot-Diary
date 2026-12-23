@@ -228,4 +228,10 @@
     <string name="notif_text_missed">Your injection day was %1$s and no injection has been logged since. If you missed it, see “Knowledge” for what applies.</string>
     <string name="reminder_blocked">Android is blocking notifications from Pendia. Your reminder will not reach you.</string>
     <string name="reminder_allow">Allow notifications</string>
+    <string name="edit">Edit</string>
+    <string name="edit_injection_title">Edit injection</string>
+    <string name="edit_weight_title">Edit weight</string>
+    <string name="edit_se_title">Edit symptom</string>
+    <string name="edit_glucose_title">Edit blood sugar</string>
+    <string name="entry_med">Medicine</string>
 </resources>

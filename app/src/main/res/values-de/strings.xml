@@ -224,4 +224,10 @@
     <string name="notif_text_missed">Dein Spritztag war am %1$s, und seitdem ist keine Spritze eingetragen. Falls du sie vergessen hast: Unter „Wissen“ steht, was gilt.</string>
     <string name="reminder_blocked">Android blockiert die Benachrichtigungen von Pendia. Deine Erinnerung kommt so nicht an.</string>
     <string name="reminder_allow">Benachrichtigungen erlauben</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="edit_injection_title">Spritze bearbeiten</string>
+    <string name="edit_weight_title">Gewicht bearbeiten</string>
+    <string name="edit_se_title">Beschwerde bearbeiten</string>
+    <string name="edit_glucose_title">Blutzucker bearbeiten</string>
+    <string name="entry_med">Medikament</string>
 </resources>

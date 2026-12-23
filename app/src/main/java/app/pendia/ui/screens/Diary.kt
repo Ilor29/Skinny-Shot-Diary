@@ -1,14 +1,17 @@
 package app.pendia.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,17 +73,17 @@ fun DiaryScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
                 Site.of(i.site)?.let { siteLabels[it] },
                 i.note.ifBlank { null },
             )
-            add(DiaryRow(i.id, "inj", at, tInj, parts.joinToString(" · "), Fmt.dateTime(at, loc)))
+            add(DiaryRow(i.id, "injection", at, tInj, parts.joinToString(" · "), Fmt.dateTime(at, loc)))
         }
         data.weights.forEach { w ->
             val d = LocalDate.parse(w.date)
             val detail = Fmt.num(w.kg, loc, 1) + " kg" + (w.waistCm?.let { " · " + Fmt.num(it, loc, 1) + " cm" } ?: "")
-            add(DiaryRow(w.id, "w", d.atTime(12, 0), tW, detail, Fmt.date(d, loc)))
+            add(DiaryRow(w.id, "weight", d.atTime(12, 0), tW, detail, Fmt.date(d, loc)))
         }
         data.sideEffects.forEach { s ->
             val d = LocalDate.parse(s.date)
             val detail = listOfNotNull(seLabels[SideEffect.of(s.type)], sev[(s.severity - 1).coerceIn(0, 2)], s.note.ifBlank { null }).joinToString(" · ")
-            add(DiaryRow(s.id, "se", d.atTime(12, 0), tSe, detail, Fmt.date(d, loc)))
+            add(DiaryRow(s.id, "side", d.atTime(12, 0), tSe, detail, Fmt.date(d, loc)))
         }
         data.glucose.forEach { g ->
             val at = LocalDateTime.parse(g.dateTime)
@@ -90,7 +93,7 @@ fun DiaryScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
                 else -> Fmt.num(g.value, loc, 0) + " " + mgdl
             }
             val detail = listOfNotNull(value, if (g.hypo) hypo else null, g.note.ifBlank { null }).joinToString(" · ")
-            add(DiaryRow(g.id, "gl", at, tGl, detail, Fmt.dateTime(at, loc)))
+            add(DiaryRow(g.id, "glucose", at, tGl, detail, Fmt.dateTime(at, loc)))
         }
     }.sortedByDescending { it.at }
 
@@ -116,10 +119,16 @@ fun DiaryScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
                 headlineContent = { Text(r.title) },
                 supportingContent = { if (r.detail.isNotBlank()) Text(r.detail) },
                 trailingContent = {
-                    IconButton(onClick = { toDelete = r }) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete) + " " + r.title + " " + r.dateLabel)
+                    Row {
+                        IconButton(onClick = { open(r.kind + ":" + r.id) }) {
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.edit) + " " + r.title + " " + r.dateLabel)
+                        }
+                        IconButton(onClick = { toDelete = r }) {
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete) + " " + r.title + " " + r.dateLabel)
+                        }
                     }
                 },
+                modifier = Modifier.clickable { open(r.kind + ":" + r.id) },
             )
             HorizontalDivider()
         }
@@ -133,13 +142,13 @@ fun DiaryScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
             onConfirm = {
                 ctx.save { d ->
                     when (r.kind) {
-                        "inj" -> d.copy(injections = d.injections.filterNot { it.id == r.id })
-                        "w" -> d.copy(weights = d.weights.filterNot { it.id == r.id })
-                        "se" -> d.copy(sideEffects = d.sideEffects.filterNot { it.id == r.id })
+                        "injection" -> d.copy(injections = d.injections.filterNot { it.id == r.id })
+                        "weight" -> d.copy(weights = d.weights.filterNot { it.id == r.id })
+                        "side" -> d.copy(sideEffects = d.sideEffects.filterNot { it.id == r.id })
                         else -> d.copy(glucose = d.glucose.filterNot { it.id == r.id })
                     }
                 }
-                if (r.kind == "inj") Reminders.sync(ctx)
+                if (r.kind == "injection") Reminders.sync(ctx)
                 toDelete = null
             },
             onDismiss = { toDelete = null },

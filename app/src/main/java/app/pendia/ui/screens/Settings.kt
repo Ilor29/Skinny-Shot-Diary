@@ -48,6 +48,7 @@ import app.pendia.ui.PickerField
 import app.pendia.ui.SectionCard
 import app.pendia.ui.locale
 import app.pendia.ui.pickDate
+import java.io.OutputStream
 import java.time.LocalDate
 
 @Composable
@@ -60,6 +61,18 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Spacer(Modifier.size(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+/** true nur, wenn wirklich geschrieben wurde. "wt" kürzt eine vorhandene Datei, das können nicht alle Speicherorte. */
+fun writeBackup(text: String, open: (mode: String) -> OutputStream?): Boolean = try {
+    val out = try {
+        open("wt")
+    } catch (e: Exception) {
+        open("w")
+    }
+    out?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
+} catch (e: Exception) {
+    false
 }
 
 @Composable
@@ -75,10 +88,9 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        try {
-            ctx.contentResolver.openOutputStream(uri)?.use { it.write(repo.exportJson().toByteArray(Charsets.UTF_8)) }
+        if (writeBackup(repo.exportJson()) { mode -> ctx.contentResolver.openOutputStream(uri, mode) }) {
             Toast.makeText(ctx, R.string.export_ok, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
+        } else {
             Toast.makeText(ctx, R.string.export_failed, Toast.LENGTH_LONG).show()
         }
     }
@@ -200,8 +212,10 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
             text = stringResource(R.string.delete_all_confirm_text),
             confirm = stringResource(R.string.delete_all_button),
             onConfirm = {
-                if (repo.deleteAll()) Reminders.sync(ctx)
-                else Toast.makeText(ctx, R.string.save_failed, Toast.LENGTH_LONG).show()
+                if (repo.deleteAll()) {
+                    PdfReport.deleteFiles(ctx)
+                    Reminders.sync(ctx)
+                } else Toast.makeText(ctx, R.string.save_failed, Toast.LENGTH_LONG).show()
                 confirmDeleteAll = false
             },
             onDismiss = { confirmDeleteAll = false },

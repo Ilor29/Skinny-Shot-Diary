@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pendia.data.Site
 import app.pendia.ui.theme.Coral
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.hypot
 
 /**
@@ -90,15 +92,17 @@ fun BodyMap(
     }
 }
 
-/** Einfache Linienkurve. Beschriftet kleinsten und größten Wert. */
+/** Einfache Linienkurve mit echten Zeitabständen. Beschriftet kleinsten und größten Wert. */
 @Composable
-fun LineChart(values: List<Double>, labelMin: String, labelMax: String, modifier: Modifier = Modifier, description: String = "") {
+fun LineChart(points: List<Pair<LocalDateTime, Double>>, labelMin: String, labelMax: String, modifier: Modifier = Modifier, description: String = "") {
     val line = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
     val text = MaterialTheme.colorScheme.onSurfaceVariant
     val measurer = rememberTextMeasurer()
     Canvas(modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = description }) {
-        if (values.size < 2) return@Canvas
+        if (points.size < 2) return@Canvas
+        val values = points.map { it.second }
+        val xs = chartPositions(points.map { it.first })
         val left = 8.dp.toPx()
         val top = 22.dp.toPx()
         val bottom = size.height - 22.dp.toPx()
@@ -106,7 +110,7 @@ fun LineChart(values: List<Double>, labelMin: String, labelMax: String, modifier
         val min = values.min()
         val max = values.max()
         val span = (max - min).takeIf { it > 0.0001 } ?: 1.0
-        fun x(i: Int) = left + (right - left) * i / (values.size - 1)
+        fun x(i: Int) = left + (right - left) * xs[i]
         fun y(v: Double) = (bottom - (bottom - top) * ((v - min) / span)).toFloat()
 
         drawLine(grid, Offset(left, top), Offset(right, top))
@@ -119,5 +123,14 @@ fun LineChart(values: List<Double>, labelMin: String, labelMax: String, modifier
         values.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(i), y(v)) else path.lineTo(x(i), y(v)) }
         drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
         values.forEachIndexed { i, v -> drawCircle(line, 3.5.dp.toPx(), Offset(x(i), y(v))) }
+    }
+}
+
+/** Lage auf der Zeitachse von 0 bis 1. Liegen alle Punkte auf demselben Zeitpunkt, gleichmäßig verteilt. */
+fun chartPositions(times: List<LocalDateTime>): List<Float> {
+    val first = times.first()
+    val total = ChronoUnit.MINUTES.between(first, times.last())
+    return times.mapIndexed { i, t ->
+        if (total > 0) ChronoUnit.MINUTES.between(first, t).toFloat() / total else i.toFloat() / (times.size - 1)
     }
 }

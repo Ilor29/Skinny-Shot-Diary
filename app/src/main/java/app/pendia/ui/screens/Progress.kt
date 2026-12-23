@@ -22,6 +22,7 @@ import app.pendia.data.GlucoseUnit
 import app.pendia.data.SideEffect
 import app.pendia.ui.Fmt
 import app.pendia.ui.LineChart
+import app.pendia.ui.LocalToday
 import app.pendia.ui.SectionCard
 import app.pendia.ui.locale
 import java.time.LocalDate
@@ -31,7 +32,7 @@ import java.time.LocalDateTime
 fun ProgressScreen(data: AppData, pad: PaddingValues) {
     val loc = locale()
     val other = stringResource(R.string.med_other)
-    val since28 = LocalDate.now().minusDays(28)
+    val since28 = LocalToday.current.minusDays(28)
 
     LazyColumn(
         Modifier.fillMaxSize().padding(pad),
@@ -46,7 +47,7 @@ fun ProgressScreen(data: AppData, pad: PaddingValues) {
                 } else {
                     val values = w.map { it.kg }
                     LineChart(
-                        values,
+                        w.map { LocalDate.parse(it.date).atStartOfDay() to it.kg },
                         labelMin = Fmt.num(values.min(), loc, 1) + " kg",
                         labelMax = Fmt.num(values.max(), loc, 1) + " kg",
                         description = stringResource(R.string.progress_weight),
@@ -102,11 +103,12 @@ fun ProgressScreen(data: AppData, pad: PaddingValues) {
         if (data.diabetesMode || data.glucose.isNotEmpty()) {
             item {
                 SectionCard(stringResource(R.string.progress_glucose)) {
-                    val readings = data.glucose.filter { it.kind != GlucoseKind.HBA1C && it.unit == data.glucoseUnit }.sortedBy { it.dateTime }
+                    val readings = data.glucose.filter { it.kind != GlucoseKind.HBA1C }.sortedBy { it.dateTime }
                     val unit = stringResource(if (data.glucoseUnit == GlucoseUnit.MMOL) R.string.unit_mmol else R.string.unit_mgdl)
                     if (readings.size >= 2) {
-                        val v = readings.map { it.value }
-                        LineChart(v, Fmt.num(v.min(), loc, 1) + " " + unit, Fmt.num(v.max(), loc, 1) + " " + unit, description = stringResource(R.string.progress_glucose))
+                        val points = readings.map { LocalDateTime.parse(it.dateTime) to GlucoseUnit.convert(it.value, it.unit, data.glucoseUnit) }
+                        val v = points.map { it.second }
+                        LineChart(points, Fmt.num(v.min(), loc, 1) + " " + unit, Fmt.num(v.max(), loc, 1) + " " + unit, description = stringResource(R.string.progress_glucose))
                     }
                     data.glucose.filter { it.kind == GlucoseKind.HBA1C }.maxByOrNull { it.dateTime }?.let {
                         Text(stringResource(R.string.progress_hba1c_last, Fmt.num(it.value, loc, 1) + " % (" + Fmt.date(LocalDateTime.parse(it.dateTime).toLocalDate(), loc) + ")"))

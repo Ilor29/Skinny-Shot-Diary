@@ -17,11 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -60,22 +62,34 @@ fun PendiaRoot(repo: Repository) {
     // Ein Stapel aus Bildschirm-Schlüsseln über den Tabs, z. B. "settings" → "faq:about"
     var stack by rememberSaveable { mutableStateOf(listOf<String>()) }
     val open: (String) -> Unit = { stack = stack + it }
-    val close: () -> Unit = { stack = stack.dropLast(1) }
+    // Merkt sich je Bildschirm, wie weit gescrollt war. Beim Schließen wird vergessen, damit Formulare leer starten.
+    val states = rememberSaveableStateHolder()
+    val stackKey = "${stack.size}:${stack.lastOrNull()}"
+    val close: () -> Unit = {
+        states.removeState(stackKey)
+        stack = stack.dropLast(1)
+    }
     BackHandler(enabled = stack.isNotEmpty()) { close() }
 
     val top = stack.lastOrNull()
-    when {
-        top == "injection" -> InjectionEntryScreen(data, close)
-        top == "weight" -> WeightEntryScreen(close)
-        top == "side" -> SideEffectEntryScreen(close)
-        top == "glucose" -> GlucoseEntryScreen(data, close)
-        top == "settings" -> SettingsScreen(data, close, open)
-        top == "changeMed" -> ChangeMedicationScreen(data, close)
-        top != null && top.startsWith("faq:") -> {
-            val item = findFaq(top.removePrefix("faq:"))
-            if (item != null) FaqDetailScreen(item, close) else LaunchedEffect(top) { close() }
-        }
-        else -> {
+    // Formulare: "weight" legt an, "weight:<Kennung>" bearbeitet
+    val name = top?.substringBefore(':')
+    val arg = top?.substringAfter(':', "")?.ifEmpty { null }
+    CompositionLocalProvider(LocalToday provides rememberToday()) {
+        if (top != null) states.SaveableStateProvider(stackKey) {
+            when (name) {
+                "injection" -> InjectionEntryScreen(data, arg, close)
+                "weight" -> WeightEntryScreen(data, arg, close)
+                "side" -> SideEffectEntryScreen(data, arg, close)
+                "glucose" -> GlucoseEntryScreen(data, arg, close)
+                "settings" -> SettingsScreen(data, close, open)
+                "changeMed" -> ChangeMedicationScreen(data, close)
+                else -> {
+                    val item = arg?.let(::findFaq)
+                    if (item != null) FaqDetailScreen(item, close) else LaunchedEffect(top) { close() }
+                }
+            }
+        } else {
             val tabs = listOf(
                 Tab(R.string.nav_home, Icons.Filled.Home),
                 Tab(R.string.nav_diary, Icons.AutoMirrored.Filled.List),
@@ -106,11 +120,13 @@ fun PendiaRoot(repo: Repository) {
                     }
                 },
             ) { pad ->
-                when (tab) {
-                    0 -> HomeScreen(data, pad, open)
-                    1 -> DiaryScreen(data, pad, open)
-                    2 -> ProgressScreen(data, pad)
-                    else -> KnowledgeScreen(pad, open)
+                states.SaveableStateProvider("tab$tab") {
+                    when (tab) {
+                        0 -> HomeScreen(data, pad, open)
+                        1 -> DiaryScreen(data, pad, open)
+                        2 -> ProgressScreen(data, pad)
+                        else -> KnowledgeScreen(pad, open)
+                    }
                 }
             }
         }

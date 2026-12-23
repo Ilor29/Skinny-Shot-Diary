@@ -39,6 +39,8 @@ import app.pendia.data.SideEffect
 import app.pendia.data.SideEffectEntry
 import app.pendia.data.Site
 import app.pendia.data.WeightEntry
+import app.pendia.data.newId
+import app.pendia.data.upsert
 import app.pendia.reminder.Reminders
 import app.pendia.save
 import app.pendia.ui.BodyMap
@@ -50,6 +52,7 @@ import app.pendia.ui.locale
 import app.pendia.ui.pickDate
 import app.pendia.ui.pickTime
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 @Composable
@@ -68,23 +71,30 @@ private fun saved(ctx: android.content.Context) = Toast.makeText(ctx, R.string.s
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
+fun InjectionEntryScreen(data: AppData, entryId: String?, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val loc = locale()
-    val med = data.activeMedication ?: return
+    val old = remember { data.injections.firstOrNull { it.id == entryId } }
+    val oldTime = old?.let { LocalDateTime.parse(it.dateTime) }
+    val id = rememberSaveable { old?.id ?: newId() }
+    val recent = data.injections.filter { it.id != id }.sortedByDescending { it.dateTime }.mapNotNull { Site.of(it.site) }.distinct().take(4)
+
+    var date by rememberSaveable { mutableStateOf((oldTime?.toLocalDate() ?: LocalDate.now()).toString()) }
+    var time by rememberSaveable { mutableStateOf((oldTime?.toLocalTime() ?: LocalTime.now().withSecond(0).withNano(0)).toString()) }
+    // null heißt jeweils: noch nicht angefasst, dann gilt der Vorschlag
+    var medId by rememberSaveable { mutableStateOf(old?.medicationId) }
+    var typedDose by rememberSaveable { mutableStateOf(old?.let { o -> o.doseMg?.let { Fmt.input(it, loc) } ?: "" }) }
+    var site by rememberSaveable { mutableStateOf(old?.site) }
+    var note by rememberSaveable { mutableStateOf(old?.note ?: "") }
+
+    val med = data.medications.firstOrNull { it.id == medId } ?: data.medicationAt(LocalDate.parse(date)) ?: return
     val product = Catalog.product(med.productKey)
     val lastDose = data.injections.filter { it.medicationId == med.id }.maxByOrNull { it.dateTime }?.doseMg
-    val recent = data.injections.sortedByDescending { it.dateTime }.mapNotNull { Site.of(it.site) }.distinct().take(4)
-
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var time by rememberSaveable { mutableStateOf(LocalTime.now().withSecond(0).withNano(0).toString()) }
-    var dose by rememberSaveable { mutableStateOf(lastDose?.let { Fmt.num(it, loc) } ?: "") }
-    var site by rememberSaveable { mutableStateOf<String?>(null) }
-    var note by rememberSaveable { mutableStateOf("") }
+    val dose = typedDose ?: lastDose?.let { Fmt.input(it, loc) } ?: ""
     var doseError by remember { mutableStateOf(false) }
 
     FormScreen(
-        title = stringResource(R.string.entry_injection_title),
+        title = stringResource(if (old == null) R.string.entry_injection_title else R.string.edit_injection_title),
         onBack = onClose,
         onSave = {
             val mg = if (dose.isBlank()) null else Fmt.parse(dose)
@@ -94,10 +104,11 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
             }
             val ok = ctx.save {
                 it.copy(
-                    injections = it.injections + Injection(
+                    injections = it.injections.upsert(Injection(
+                        id = id,
                         dateTime = LocalDate.parse(date).atTime(LocalTime.parse(time)).toString(),
                         medicationId = med.id, doseMg = mg, site = site, note = note.trim(),
-                    )
+                    )) { e -> e.id }
                 )
             }
             if (!ok) return@FormScreen
@@ -106,7 +117,17 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
             onClose()
         },
     ) {
-        Text(Catalog.displayName(med, stringResource(R.string.med_other)), style = MaterialTheme.typography.titleMedium)
+        val other = stringResource(R.string.med_other)
+        if (data.medications.size == 1) {
+            Text(Catalog.displayName(med, other), style = MaterialTheme.typography.titleMedium)
+        } else {
+            Text(stringResource(R.string.entry_med), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                data.medications.forEach { m ->
+                    FilterChip(selected = m.id == med.id, onClick = { medId = m.id }, label = { Text(Catalog.shortName(m, other)) })
+                }
+            }
+        }
         DateTimeFields(LocalDate.parse(date), LocalTime.parse(time), { date = it.toString() }, { time = it.toString() })
 
         Text(stringResource(R.string.entry_dose), style = MaterialTheme.typography.labelLarge)
@@ -114,12 +135,12 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 product.doses.forEach { d ->
                     val label = Fmt.num(d, loc)
-                    FilterChip(selected = Fmt.parse(dose) == d, onClick = { dose = label; doseError = false }, label = { Text("$label mg") })
+                    FilterChip(selected = Fmt.parse(dose) == d, onClick = { typedDose = Fmt.input(d, loc); doseError = false }, label = { Text("$label mg") })
                 }
             }
         }
         NumberField(
-            stringResource(R.string.entry_dose_custom), dose, { dose = it; doseError = false },
+            stringResource(R.string.entry_dose_custom), dose, { typedDose = it; doseError = false },
             if (doseError) stringResource(R.string.error_number) else null, suffix = "mg"
         )
 
@@ -142,16 +163,19 @@ fun InjectionEntryScreen(data: AppData, onClose: () -> Unit) {
 }
 
 @Composable
-fun WeightEntryScreen(onClose: () -> Unit) {
+fun WeightEntryScreen(data: AppData, entryId: String?, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var kg by rememberSaveable { mutableStateOf("") }
-    var waist by rememberSaveable { mutableStateOf("") }
+    val loc = locale()
+    val old = remember { data.weights.firstOrNull { it.id == entryId } }
+    val id = rememberSaveable { old?.id ?: newId() }
+    var date by rememberSaveable { mutableStateOf(old?.date ?: LocalDate.now().toString()) }
+    var kg by rememberSaveable { mutableStateOf(old?.let { Fmt.input(it.kg, loc) } ?: "") }
+    var waist by rememberSaveable { mutableStateOf(old?.waistCm?.let { Fmt.input(it, loc) } ?: "") }
     var kgError by remember { mutableStateOf(false) }
     var waistError by remember { mutableStateOf(false) }
 
     FormScreen(
-        title = stringResource(R.string.entry_weight_title),
+        title = stringResource(if (old == null) R.string.entry_weight_title else R.string.edit_weight_title),
         onBack = onClose,
         onSave = {
             val k = Fmt.parse(kg)
@@ -159,7 +183,7 @@ fun WeightEntryScreen(onClose: () -> Unit) {
             kgError = k == null || k <= 0 || k > 500
             waistError = waist.isNotBlank() && (w == null || w <= 0)
             if (kgError || waistError) return@FormScreen
-            val ok = ctx.save { it.copy(weights = it.weights + WeightEntry(date = date, kg = k!!, waistCm = w)) }
+            val ok = ctx.save { it.copy(weights = it.weights.upsert(WeightEntry(id, date, k!!, w)) { e -> e.id }) }
             if (!ok) return@FormScreen
             saved(ctx)
             onClose()
@@ -173,18 +197,20 @@ fun WeightEntryScreen(onClose: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SideEffectEntryScreen(onClose: () -> Unit) {
+fun SideEffectEntryScreen(data: AppData, entryId: String?, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var type by rememberSaveable { mutableStateOf(SideEffect.NAUSEA.name) }
-    var severity by rememberSaveable { mutableStateOf(1) }
-    var note by rememberSaveable { mutableStateOf("") }
+    val old = remember { data.sideEffects.firstOrNull { it.id == entryId } }
+    val id = rememberSaveable { old?.id ?: newId() }
+    var date by rememberSaveable { mutableStateOf(old?.date ?: LocalDate.now().toString()) }
+    var type by rememberSaveable { mutableStateOf(old?.let { SideEffect.of(it.type).name } ?: SideEffect.NAUSEA.name) }
+    var severity by rememberSaveable { mutableStateOf(old?.severity?.coerceIn(1, 3) ?: 1) }
+    var note by rememberSaveable { mutableStateOf(old?.note ?: "") }
 
     FormScreen(
-        title = stringResource(R.string.entry_se_title),
+        title = stringResource(if (old == null) R.string.entry_se_title else R.string.edit_se_title),
         onBack = onClose,
         onSave = {
-            val ok = ctx.save { it.copy(sideEffects = it.sideEffects + SideEffectEntry(date = date, type = type, severity = severity, note = note.trim())) }
+            val ok = ctx.save { it.copy(sideEffects = it.sideEffects.upsert(SideEffectEntry(id, date, type, severity, note.trim())) { e -> e.id }) }
             if (!ok) return@FormScreen
             saved(ctx)
             onClose()
@@ -208,23 +234,29 @@ fun SideEffectEntryScreen(onClose: () -> Unit) {
 }
 
 @Composable
-fun GlucoseEntryScreen(data: AppData, onClose: () -> Unit) {
+fun GlucoseEntryScreen(data: AppData, entryId: String?, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var time by rememberSaveable { mutableStateOf(LocalTime.now().withSecond(0).withNano(0).toString()) }
-    var kind by rememberSaveable { mutableStateOf(GlucoseKind.FASTING) }
-    var value by rememberSaveable { mutableStateOf("") }
-    var hypo by rememberSaveable { mutableStateOf(false) }
-    var note by rememberSaveable { mutableStateOf("") }
+    val loc = locale()
+    val old = remember { data.glucose.firstOrNull { it.id == entryId } }
+    val oldTime = old?.let { LocalDateTime.parse(it.dateTime) }
+    val id = rememberSaveable { old?.id ?: newId() }
+    // Beim Bearbeiten bleibt die Einheit, in der eingetragen wurde
+    val unit = old?.unit?.takeIf { old.kind != GlucoseKind.HBA1C } ?: data.glucoseUnit
+    var date by rememberSaveable { mutableStateOf((oldTime?.toLocalDate() ?: LocalDate.now()).toString()) }
+    var time by rememberSaveable { mutableStateOf((oldTime?.toLocalTime() ?: LocalTime.now().withSecond(0).withNano(0)).toString()) }
+    var kind by rememberSaveable { mutableStateOf(old?.kind ?: GlucoseKind.FASTING) }
+    var value by rememberSaveable { mutableStateOf(old?.let { Fmt.input(it.value, loc) } ?: "") }
+    var hypo by rememberSaveable { mutableStateOf(old?.hypo ?: false) }
+    var note by rememberSaveable { mutableStateOf(old?.note ?: "") }
     var error by remember { mutableStateOf(false) }
     val unitLabel = when {
         kind == GlucoseKind.HBA1C -> stringResource(R.string.unit_percent)
-        data.glucoseUnit == GlucoseUnit.MMOL -> stringResource(R.string.unit_mmol)
+        unit == GlucoseUnit.MMOL -> stringResource(R.string.unit_mmol)
         else -> stringResource(R.string.unit_mgdl)
     }
 
     FormScreen(
-        title = stringResource(R.string.entry_glucose_title),
+        title = stringResource(if (old == null) R.string.entry_glucose_title else R.string.edit_glucose_title),
         onBack = onClose,
         onSave = {
             val v = Fmt.parse(value)
@@ -232,12 +264,13 @@ fun GlucoseEntryScreen(data: AppData, onClose: () -> Unit) {
             if (error) return@FormScreen
             val ok = ctx.save {
                 it.copy(
-                    glucose = it.glucose + GlucoseEntry(
+                    glucose = it.glucose.upsert(GlucoseEntry(
+                        id = id,
                         dateTime = LocalDate.parse(date).atTime(LocalTime.parse(time)).toString(),
                         kind = kind, value = v!!,
-                        unit = if (kind == GlucoseKind.HBA1C) "percent" else data.glucoseUnit,
+                        unit = if (kind == GlucoseKind.HBA1C) "percent" else unit,
                         hypo = hypo && kind != GlucoseKind.HBA1C, note = note.trim(),
-                    )
+                    )) { e -> e.id }
                 )
             }
             if (!ok) return@FormScreen
@@ -301,7 +334,9 @@ fun ChangeMedicationScreen(data: AppData, onClose: () -> Unit) {
             interval = interval, onInterval = { interval = it }, nameError = nameError,
         )
         PickerField(stringResource(R.string.setup_start_date), Fmt.date(LocalDate.parse(startDate), loc)) {
-            pickDate(ctx, LocalDate.parse(startDate)) { startDate = it.toString() }
+            // Nicht vor dem Beginn des bisherigen Medikaments, sonst stimmt die Reihenfolge im Verlauf nicht
+            val min = data.activeMedication?.let { LocalDate.parse(it.startDate) }?.takeIf { it <= LocalDate.now() }
+            pickDate(ctx, LocalDate.parse(startDate), min = min) { startDate = it.toString() }
         }
     }
 }

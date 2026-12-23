@@ -37,6 +37,7 @@ import app.pendia.data.Faq
 import app.pendia.data.Site
 import app.pendia.ui.BodyMap
 import app.pendia.ui.Fmt
+import app.pendia.ui.LocalToday
 import app.pendia.ui.SectionCard
 import app.pendia.ui.isGerman
 import app.pendia.ui.locale
@@ -50,7 +51,7 @@ fun HomeScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
     val loc = locale()
     val de = isGerman()
     val med = data.activeMedication
-    val today = LocalDate.now()
+    val today = LocalToday.current
     val sortedInj = data.injections.sortedByDescending { it.dateTime }
     val last = sortedInj.firstOrNull()
 

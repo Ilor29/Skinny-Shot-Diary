@@ -1,6 +1,7 @@
 package app.pendia.data
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 import java.util.UUID
 
 fun newId(): String = UUID.randomUUID().toString()
@@ -27,6 +28,14 @@ data class AppData(
     /** Das Medikament ohne Enddatum, sonst das zuletzt begonnene. */
     val activeMedication: Medication?
         get() = medications.lastOrNull { it.endDate == null } ?: medications.maxByOrNull { it.startDate }
+
+    /** Das Medikament, das an diesem Tag dran war. Wichtig beim Nachtragen nach einem Wechsel. */
+    fun medicationAt(date: LocalDate): Medication? {
+        val day = date.toString() // ISO-Daten lassen sich als Text vergleichen
+        activeMedication?.let { if (it.startDate <= day) return it }
+        val byStart = medications.sortedBy { it.startDate }
+        return byStart.lastOrNull { it.startDate <= day } ?: byStart.firstOrNull()
+    }
 }
 
 @Serializable
@@ -81,9 +90,22 @@ data class GlucoseEntry(
     val note: String = "",
 )
 
+/** Ersetzt den Eintrag mit derselben Kennung oder hängt ihn an. Zweimal speichern ergibt nie zwei Einträge. */
+fun <T> List<T>.upsert(item: T, id: (T) -> String): List<T> =
+    if (any { id(it) == id(item) }) map { if (id(it) == id(item)) item else it } else this + item
+
 object GlucoseUnit {
     const val MGDL = "mgdl"
     const val MMOL = "mmol"
+
+    private const val MGDL_PER_MMOL = 18.0182
+
+    /** Rechnet nur für die Anzeige um. Gespeichert bleibt, was eingegeben wurde. */
+    fun convert(value: Double, from: String, to: String): Double = when {
+        from == MGDL && to == MMOL -> value / MGDL_PER_MMOL
+        from == MMOL && to == MGDL -> value * MGDL_PER_MMOL
+        else -> value
+    }
 }
 
 object GlucoseKind {
