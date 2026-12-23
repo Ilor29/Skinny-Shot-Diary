@@ -30,7 +30,10 @@ jobs:
           PENDIA_KEY_PASSWORD: android
         run: PENDIA_KEYSTORE_FILE="$PWD/app/debug.keystore" ./gradlew assembleRelease --no-daemon
       - name: Emulator starten
+        env:
+          ANDROID_AVD_HOME: /home/runner/.android/avd
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get install -y -q poppler-utils > /dev/null
@@ -39,7 +42,9 @@ jobs:
           yes | sdkmanager "emulator" "$IMG" > /dev/null
           echo no | avdmanager create avd -n test -k "$IMG" -d pixel_6
           nohup emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 10
+          pgrep -f "emulator.*-avd test" > /dev/null || { cat emulator.log; exit 1; }
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
       - name: App bedienen
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/geraetetest.py app/build/outputs/apk/release/pendia-release.apk geraetetest
