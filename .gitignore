@@ -7,3 +7,6 @@ local.properties
 *.keystore
 *.jks
 !app/debug.keystore
+__pycache__/
+geraetetest/
+emulator.log

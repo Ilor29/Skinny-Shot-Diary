@@ -136,7 +136,7 @@ class ReportLayout(private val ctx: Context, private val data: AppData) {
             header(
                 listOf(
                     ctx.getString(R.string.entry_date), ctx.getString(R.string.settings_med),
-                    ctx.getString(R.string.entry_dose), ctx.getString(R.string.entry_site), ctx.getString(R.string.entry_note)
+                    ctx.getString(R.string.entry_dose), ctx.getString(R.string.entry_site), ctx.getString(R.string.report_note)
                 ), xs
             )
             injections.forEach { inj ->
@@ -169,7 +169,7 @@ class ReportLayout(private val ctx: Context, private val data: AppData) {
         if (ses.isEmpty()) line(ctx.getString(R.string.report_none))
         else {
             val xs = listOf(0f, 105f, 260f, 330f)
-            header(listOf(ctx.getString(R.string.entry_date), ctx.getString(R.string.entry_se_type), ctx.getString(R.string.entry_severity), ctx.getString(R.string.entry_note)), xs)
+            header(listOf(ctx.getString(R.string.entry_date), ctx.getString(R.string.entry_se_type), ctx.getString(R.string.entry_severity), ctx.getString(R.string.report_note)), xs)
             val sev = listOf(R.string.severity_1, R.string.severity_2, R.string.severity_3)
             ses.forEach { s ->
                 row(
@@ -189,7 +189,7 @@ class ReportLayout(private val ctx: Context, private val data: AppData) {
             if (gl.isEmpty()) line(ctx.getString(R.string.report_none))
             else {
                 val xs = listOf(0f, 105f, 215f, 300f)
-                header(listOf(ctx.getString(R.string.entry_date), ctx.getString(R.string.entry_se_type), ctx.getString(R.string.glucose_value), ctx.getString(R.string.entry_note)), xs)
+                header(listOf(ctx.getString(R.string.entry_date), ctx.getString(R.string.entry_se_type), ctx.getString(R.string.glucose_value), ctx.getString(R.string.report_note)), xs)
                 gl.forEach { g ->
                     val kind = when (g.kind) {
                         GlucoseKind.FASTING -> R.string.glucose_fasting

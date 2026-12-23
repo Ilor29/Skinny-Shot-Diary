@@ -9,7 +9,6 @@
     <string name="save">Speichern</string>
     <string name="cancel">Abbrechen</string>
     <string name="delete">Löschen</string>
-    <string name="close">Schließen</string>
     <string name="next">Weiter</string>
 
     <!-- Einrichtung -->
@@ -66,7 +65,6 @@
     <string name="pen_over_limit">Die Zeit, die du aus der Packungsbeilage eingetragen hast, ist vorbei. Prüf die Packungsbeilage oder frag in der Apotheke.</string>
     <string name="home_missed_hint">Spritze vergessen? Lies nach, was gilt</string>
     <string name="home_sites_recent">Zuletzt genutzte Stellen</string>
-    <string name="home_current_med">Aktuelles Medikament</string>
     <string name="home_disclaimer">Pendia ersetzt keine ärztliche Beratung.</string>
     <string name="action_injection">Spritze eintragen</string>
     <string name="action_weight">Gewicht</string>
@@ -128,7 +126,6 @@
     <string name="progress_hypos">Unterzucker in 4 Wochen: %1$d</string>
 
     <!-- Wissen -->
-    <string name="knowledge_title">Wissen &amp; Tipps</string>
     <string name="knowledge_asof">Stand: %1$s. Die Quellen stehen bei jedem Eintrag. Die Texte ersetzen nicht deine Packungsbeilage.</string>
     <string name="sources">Quellen</string>
 
@@ -230,4 +227,5 @@
     <string name="edit_se_title">Beschwerde bearbeiten</string>
     <string name="edit_glucose_title">Blutzucker bearbeiten</string>
     <string name="entry_med">Medikament</string>
+    <string name="report_note">Notiz</string>
 </resources>

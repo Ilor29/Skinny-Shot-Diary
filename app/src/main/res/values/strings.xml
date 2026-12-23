@@ -11,7 +11,6 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
-    <string name="close">Close</string>
     <string name="next">Next</string>
 
     <!-- Setup -->
@@ -68,7 +67,6 @@
     <string name="pen_over_limit">Past the time you entered from the package leaflet. Check the leaflet or ask your pharmacy.</string>
     <string name="home_missed_hint">Missed a dose? Read what applies</string>
     <string name="home_sites_recent">Recently used sites</string>
-    <string name="home_current_med">Current medicine</string>
     <string name="home_disclaimer">Pendia does not replace medical advice.</string>
     <string name="action_injection">Log injection</string>
     <string name="action_weight">Weight</string>
@@ -130,7 +128,6 @@
     <string name="progress_hypos">Low blood sugar episodes (4 weeks): %1$d</string>
 
     <!-- Knowledge -->
-    <string name="knowledge_title">Knowledge &amp; tips</string>
     <string name="knowledge_asof">As of %1$s. Sources are listed with each entry. These texts do not replace your package leaflet.</string>
     <string name="sources">Sources</string>
 
@@ -234,4 +231,5 @@
     <string name="edit_se_title">Edit symptom</string>
     <string name="edit_glucose_title">Edit blood sugar</string>
     <string name="entry_med">Medicine</string>
+    <string name="report_note">Note</string>
 </resources>

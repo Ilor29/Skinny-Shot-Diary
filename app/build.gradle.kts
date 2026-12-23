@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "app.pendia"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.pendia"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.0"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     // Signatur für den Play Store. Die Werte kommen aus Umgebungsvariablen
@@ -38,7 +38,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Entfernt ungenutzten Code und ungenutzte Ressourcen
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }

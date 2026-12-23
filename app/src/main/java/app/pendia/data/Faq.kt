@@ -380,7 +380,7 @@ Ask your doctor what is fine for you.
             bodyDe = """
 Setz das Medikament nicht auf eigene Faust ab. Sprich vorher mit deiner Praxis.
 
-Studien zeigen, dass nach dem Absetzen oft wieder Gewicht zunimmt. In einer Folgestudie zu Semaglutid kam im Jahr nach dem Absetzen im Schnitt etwa zwei Drittel des verlorenen Gewichts zurück.
+Studien zeigen, dass das Gewicht nach dem Absetzen oft wieder steigt. In einer Folgestudie zu Semaglutid kam im Jahr nach dem Absetzen im Schnitt etwa zwei Drittel des verlorenen Gewichts zurück.
 
 Was hilft, das Gewicht zu halten: Gewohnheiten, die du während der Behandlung aufbaust, also regelmäßige Mahlzeiten, Eiweiß, Bewegung und Krafttraining. Pendia hilft dir, deinen Verlauf auch nach dem Absetzen weiter zu beobachten.
 """.trim(),
@@ -422,7 +422,7 @@ Stand Oktober 2026, bitte bei deiner Krankenkasse nachfragen:
 
 • Typ-2-Diabetes: Die gesetzliche Krankenkasse übernimmt die Kosten für zugelassene Diabetes-Medikamente wie Ozempic oder Mounjaro, wenn sie ärztlich verordnet sind. Es fällt die übliche Zuzahlung an.
 • Nur Übergewicht oder Adipositas: Medikamente zum Abnehmen sind gesetzlich von der Erstattung ausgeschlossen (§ 34 SGB V). Du zahlst sie selbst, mit einem Privatrezept. Gerichte haben das bisher bestätigt.
-• Private Krankenversicherung: hängt vom Tarif. Vorher schriftlich nachfragen.
+• Private Krankenversicherung: hängt vom Tarif ab. Vorher schriftlich nachfragen.
 """.trim(),
             bodyEn = """
 For Germany, as of October 2026. Please check with your health insurer:

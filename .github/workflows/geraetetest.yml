@@ -1,0 +1,52 @@
+name: Gerätetest (Emulator)
+
+# Bedient die verkleinerte Release-Version auf echtem Android im Emulator:
+# Einrichtung, Alarm, PDF, Wiederherstellung, Löschen. Ablauf: tools/geraetetest.py
+on:
+  push:
+    branches: ["**"]
+    paths: ["app/**", "tools/**", "*.gradle.kts", "gradle*/**", ".github/workflows/geraetetest.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Release-Version bauen (mit Test-Schlüssel signiert)
+        env:
+          PENDIA_KEYSTORE_PASSWORD: android
+          PENDIA_KEY_ALIAS: androiddebugkey
+          PENDIA_KEY_PASSWORD: android
+        run: PENDIA_KEYSTORE_FILE="$PWD/app/debug.keystore" ./gradlew assembleRelease --no-daemon
+      - name: Emulator starten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -q poppler-utils > /dev/null
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | sdkmanager "emulator" "$IMG" > /dev/null
+          echo no | avdmanager create avd -n test -k "$IMG" -d pixel_6
+          nohup emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15
+      - name: App bedienen
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/geraetetest.py app/build/outputs/apk/release/pendia-release.apk geraetetest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geraetetest-api${{ matrix.api }}
+          path: |
+            geraetetest/
+            emulator.log
