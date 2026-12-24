@@ -1,6 +1,7 @@
 package app.pendia
 
 import app.pendia.data.AppData
+import app.pendia.data.BackupStatus
 import app.pendia.data.DataCheck
 import app.pendia.data.DataCheck.Backup
 import app.pendia.data.LoadIssue
@@ -15,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.LocalDate
 
 /** Paket 2 und 3: Nichts geht verloren, und nur echte Sicherungen kommen herein. */
 @RunWith(RobolectricTestRunner::class)
@@ -120,5 +122,23 @@ class StorageTest {
         assertEquals(Backup.Broken(1), DataCheck.readBackup(old.replace("97.4", "-5")))
         assertEquals(Backup.TooNew, DataCheck.readBackup(old.replace("\"schema\": 1", "\"schema\": 2")))
         assertTrue(DataCheck.readBackup(old) is Backup.Ok)
+    }
+
+    @Test
+    fun sicherungshinweisNurWennNoetig() {
+        val today = LocalDate.of(2026, 12, 24)
+        val status = BackupStatus(ctx)
+        val d = TestData.tenWeeks()
+        assertFalse("fast leer", status.isDue(d.copy(injections = d.injections.take(2), weights = emptyList(), sideEffects = emptyList(), glucose = emptyList()), today))
+        assertTrue("nie gesichert", status.isDue(d, today))
+        status.later(today)
+        assertFalse(status.isDue(d, today.plusDays(13)))
+        assertTrue(status.isDue(d, today.plusDays(14)))
+        status.saved(d, today)
+        val changed = d.copy(weights = d.weights.drop(1))
+        assertFalse("frisch gesichert", status.isDue(changed, today.plusDays(29)))
+        assertTrue("alt und geändert", status.isDue(changed, today.plusDays(30)))
+        assertFalse("alt, aber unverändert", status.isDue(d, today.plusDays(90)))
+        assertEquals(today, BackupStatus(ctx).last)
     }
 }

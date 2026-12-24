@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import app.pendia.MainActivity
 import app.pendia.R
 import app.pendia.data.AppData
+import app.pendia.data.Schedule
 import app.pendia.repo
 import app.pendia.ui.Fmt
 import java.time.DayOfWeek
@@ -64,7 +65,9 @@ object Reminders {
         val daily = isDaily(data)
         val slot = nextTrigger(data, now)?.minusDays(if (daily) 1 else 7) ?: return Decision.Nothing
         if (!slot.isAfter(handled)) return Decision.Nothing
-        if (loggedSince(data, slot)) return Decision.Done(slot)
+        // Gleiche Rechnung wie auf der Startseite: Ist erst später wieder dran, wird nicht erinnert.
+        val notYet = Schedule.nextDay(data)?.isAfter(slot.toLocalDate()) == true
+        if (notYet || loggedSince(data, slot)) return Decision.Done(slot)
         val until = if (daily) slot.plusHours(12) else slot.plusDays(3)
         return if (now.isAfter(until)) Decision.Nothing else Decision.Show(slot)
     }
@@ -122,27 +125,31 @@ object Reminders {
         return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
+    private fun opens(ctx: Context, request: Int, screen: String): PendingIntent = PendingIntent.getActivity(
+        ctx, request,
+        Intent(ctx, MainActivity::class.java).putExtra(MainActivity.OPEN, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
     private fun show(ctx: Context, slot: LocalDateTime, now: LocalDateTime): Boolean {
         if (!canNotify(ctx)) return false
         // Vor Android 13 kennt nur der Bildschirm die in der App gewählte Sprache, der Hintergrund nicht.
         val texts = ContextCompat.getContextForLanguage(ctx)
+        val missed = slot.toLocalDate() != now.toLocalDate()
         val text = when {
-            slot.toLocalDate() != now.toLocalDate() ->
+            missed ->
                 texts.getString(R.string.notif_text_missed, Fmt.date(slot.toLocalDate(), texts.resources.configuration.locales[0]))
             isDaily(ctx.repo.data.value) -> texts.getString(R.string.notif_text_daily)
             else -> texts.getString(R.string.notif_text)
         }
-        val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE
-        )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(texts.getString(R.string.notif_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(open)
+            .setContentIntent(opens(ctx, 1, MainActivity.INJECTION))
             .setAutoCancel(true)
+            .apply { if (missed) addAction(0, texts.getString(R.string.notif_action_missed), opens(ctx, 2, MainActivity.MISSED_DOSE)) }
             .build()
         return try {
             NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID, n)

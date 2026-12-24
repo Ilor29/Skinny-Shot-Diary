@@ -73,6 +73,19 @@ def tap(text):
     time.sleep(0.8)
 
 
+def tap_id(resource):
+    end = time.time() + 15
+    while time.time() < end:
+        for n in nodes():
+            if n.get("resource-id") == resource:
+                x1, y1, x2, y2 = box(n)
+                sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                return
+        time.sleep(0.5)
+    shot("fehler")
+    raise AssertionError(f"Nicht gefunden: {resource}")
+
+
 W, H = [int(v) for v in re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]]
 
 
@@ -192,11 +205,11 @@ def main():
     sh("cmd statusbar expand-notifications", check=False)
     time.sleep(2)
     shot("03_erinnerung")
-    sh("cmd statusbar collapse", check=False)
 
-    # --- Spritze eintragen
-    launch()
-    tap(t("Spritze eintragen", "Log injection"))
+    # --- Erinnerung antippen öffnet das Formular
+    tap(t("Spritztag", "Injection day"))
+    find(t("Dosis (mg)", "Dose (mg)"))
+    ok("Antippen der Erinnerung öffnet das Formular")
     tap("2,5 mg" if DE else "2.5 mg")
     save = box(find(t("Speichern", "Save")))
     nav = re.search(r"type=navigationBars.*?frame=\[\d+,(\d+)\]", sh("dumpsys window")) or re.search(r"ITYPE_NAVIGATION_BAR.*?mFrame=\[\d+,(\d+)\]", sh("dumpsys window"))
@@ -257,6 +270,18 @@ def main():
     sh("input keyevent BACK")
     time.sleep(1)
 
+    # --- Sichern über den echten Dateidialog
+    before = data()
+    export = t("Daten exportieren (Sicherung)", "Export data (backup)")
+    scroll_to(export)
+    tap(export)
+    time.sleep(3)
+    shot("10_sichern")
+    tap_id("android:id/button1")
+    time.sleep(3)
+    find(t("Letzte Sicherung…", "Last backup…"))
+    ok("Sicherung über den Android-Dateidialog gespeichert")
+
     # --- Neustart über die Erinnerungszeit hinweg, ohne die App zu öffnen
     sh("input keyevent HOME")
     set_clock(dt.datetime.combine(day + dt.timedelta(days=7), dt.time(8, 50)))
@@ -286,6 +311,24 @@ def main():
     rest = sh(f"ls {FILES} /data/data/{PKG}/cache/reports; cat {FILES}/*.json")
     assert ".pdf" not in rest and "defekt" not in rest and "BELLY" not in rest, rest
     ok("Alles gelöscht, keine Reste")
+
+    # --- Sicherung bei der Einrichtung einspielen, wie auf einem neuen Handy
+    tap(t("Ich habe das gelesen und verstanden", "I have read and understood this"))
+    restore = t("Sicherung einspielen", "Restore a backup")
+    scroll_to(restore)
+    shot("11_einspielen")
+    tap(restore)
+    time.sleep(3)
+    shot("12_dateidialog")
+    tap("pendia_backup_…")
+    time.sleep(2)
+    shot("13_bestaetigen")
+    x1, y1, x2, y2 = box([n for n in nodes() if match(n, restore)][-1])
+    sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+    find(t("NÄCHSTE SPRITZE", "NEXT INJECTION"))
+    assert data() == before, "Eingespielte Daten weichen ab"
+    shot("14_eingespielt")
+    ok("Sicherung bei der Einrichtung eingespielt, Daten identisch")
 
     crash = sh("logcat -d -b crash", check=False)
     assert PKG not in crash, crash

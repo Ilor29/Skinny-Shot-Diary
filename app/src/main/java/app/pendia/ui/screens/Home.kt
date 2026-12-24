@@ -34,7 +34,9 @@ import app.pendia.R
 import app.pendia.data.AppData
 import app.pendia.data.Catalog
 import app.pendia.data.Faq
+import app.pendia.data.Schedule
 import app.pendia.data.Site
+import app.pendia.ui.BackupHint
 import app.pendia.ui.BodyMap
 import app.pendia.ui.Fmt
 import app.pendia.ui.LocalToday
@@ -43,6 +45,7 @@ import app.pendia.ui.isGerman
 import app.pendia.ui.locale
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -69,11 +72,10 @@ fun HomeScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     )
                     if (med != null) {
-                        val lastForMed = sortedInj.firstOrNull { it.medicationId == med.id }
-                        if (lastForMed == null) {
+                        val next = Schedule.nextDay(data)
+                        if (next == null) {
                             Text(stringResource(R.string.home_no_injection), style = MaterialTheme.typography.titleLarge)
                         } else {
-                            val next = LocalDateTime.parse(lastForMed.dateTime).toLocalDate().plusDays(med.intervalDays.toLong())
                             val days = ChronoUnit.DAYS.between(today, next).toInt()
                             val rel = when {
                                 days == 0 -> stringResource(R.string.today)
@@ -81,7 +83,7 @@ fun HomeScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
                                 else -> pluralStringResource(R.plurals.overdue_days, -days, -days)
                             }
                             Text(rel, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text(Fmt.date(next, loc), style = MaterialTheme.typography.bodyMedium)
+                            Text(next.dayOfWeek.getDisplayName(TextStyle.FULL, loc) + ", " + Fmt.date(next, loc), style = MaterialTheme.typography.bodyMedium)
                             if (days < 0) {
                                 TextButton(onClick = { open("faq:missed_dose") }, contentPadding = PaddingValues(0.dp)) {
                                     Text(stringResource(R.string.home_missed_hint))
@@ -162,6 +164,7 @@ fun HomeScreen(data: AppData, pad: PaddingValues, open: (String) -> Unit) {
         }
 
         item {
+            BackupHint(data, Modifier.padding(bottom = 12.dp))
             Card(
                 onClick = { open("faq:" + Faq.emergency.id) },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),

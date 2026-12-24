@@ -33,8 +33,8 @@ import androidx.core.os.LocaleListCompat
 import app.pendia.BuildConfig
 import app.pendia.R
 import app.pendia.data.AppData
+import app.pendia.data.BackupStatus
 import app.pendia.data.Catalog
-import app.pendia.data.DataCheck
 import app.pendia.data.GlucoseUnit
 import app.pendia.reminder.Reminders
 import app.pendia.report.PdfReport
@@ -48,7 +48,8 @@ import app.pendia.ui.PickerField
 import app.pendia.ui.SectionCard
 import app.pendia.ui.locale
 import app.pendia.ui.pickDate
-import java.io.OutputStream
+import app.pendia.ui.rememberBackupExport
+import app.pendia.ui.rememberBackupImport
 import java.time.LocalDate
 
 @Composable
@@ -63,55 +64,20 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** true nur, wenn wirklich geschrieben wurde. "wt" kürzt eine vorhandene Datei, das können nicht alle Speicherorte. */
-fun writeBackup(text: String, open: (mode: String) -> OutputStream?): Boolean = try {
-    val out = try {
-        open("wt")
-    } catch (e: Exception) {
-        open("w")
-    }
-    out?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
-} catch (e: Exception) {
-    false
-}
-
 @Composable
 fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
     val ctx = LocalContext.current
     val loc = locale()
     val repo = ctx.repo
     var confirmDeleteAll by remember { mutableStateOf(false) }
-    var pendingImport by remember { mutableStateOf<AppData?>(null) }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Toast.makeText(ctx, R.string.notif_denied, Toast.LENGTH_LONG).show()
     }
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        if (writeBackup(repo.exportJson()) { mode -> ctx.contentResolver.openOutputStream(uri, mode) }) {
-            Toast.makeText(ctx, R.string.export_ok, Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(ctx, R.string.export_failed, Toast.LENGTH_LONG).show()
-        }
-    }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val text = try {
-            ctx.contentResolver.openInputStream(uri)?.use { String(it.readBytes(), Charsets.UTF_8) }
-        } catch (e: Exception) {
-            null
-        }
-        val problem = when (val r = DataCheck.readBackup(text.orEmpty())) {
-            is DataCheck.Backup.Ok -> {
-                pendingImport = r.data
-                null
-            }
-            is DataCheck.Backup.Broken -> ctx.getString(R.string.import_broken, r.count)
-            DataCheck.Backup.TooNew -> ctx.getString(R.string.import_too_new)
-            DataCheck.Backup.NotPendia -> ctx.getString(R.string.import_failed)
-        }
-        if (problem != null) Toast.makeText(ctx, problem, Toast.LENGTH_LONG).show()
-    }
+    val backup = remember { BackupStatus(ctx) }
+    var lastBackup by remember { mutableStateOf(backup.last) }
+    val export = rememberBackupExport { lastBackup = backup.last }
+    val import = rememberBackupImport(replaces = true)
 
     FormScreen(title = stringResource(R.string.settings), onBack = onBack, onSave = null) {
         SectionCard(stringResource(R.string.settings_language)) {
@@ -186,10 +152,14 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
                     Toast.makeText(ctx, R.string.report_failed, Toast.LENGTH_LONG).show()
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.report_pdf)) }
-            OutlinedButton(onClick = { exportLauncher.launch("pendia_backup_${LocalDate.now()}.json") }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                lastBackup?.let { stringResource(R.string.backup_last, Fmt.date(it, loc)) } ?: stringResource(R.string.backup_never),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = export, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.export_json))
             }
-            OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = import, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.import_json))
             }
             TextButton(onClick = { confirmDeleteAll = true }) {
@@ -214,30 +184,12 @@ fun SettingsScreen(data: AppData, onBack: () -> Unit, open: (String) -> Unit) {
             onConfirm = {
                 if (repo.deleteAll()) {
                     PdfReport.deleteFiles(ctx)
+                    backup.clear()
                     Reminders.sync(ctx)
                 } else Toast.makeText(ctx, R.string.save_failed, Toast.LENGTH_LONG).show()
                 confirmDeleteAll = false
             },
             onDismiss = { confirmDeleteAll = false },
-        )
-    }
-
-    pendingImport?.let { incoming ->
-        ConfirmDialog(
-            title = stringResource(R.string.import_confirm_title),
-            text = stringResource(
-                R.string.import_confirm_text,
-                stringResource(R.string.import_summary, incoming.injections.size, incoming.weights.size, incoming.sideEffects.size, incoming.glucose.size),
-            ),
-            confirm = stringResource(R.string.import_replace),
-            onConfirm = {
-                if (ctx.save { incoming }) {
-                    Reminders.sync(ctx)
-                    Toast.makeText(ctx, R.string.import_ok, Toast.LENGTH_SHORT).show()
-                }
-                pendingImport = null
-            },
-            onDismiss = { pendingImport = null },
         )
     }
 }

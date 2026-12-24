@@ -65,6 +65,7 @@ import app.pendia.ui.PickerField
 import app.pendia.ui.locale
 import app.pendia.ui.pickDate
 import app.pendia.ui.pickTime
+import app.pendia.ui.rememberBackupImport
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -92,6 +93,8 @@ fun SetupScreen() {
         if (!granted) Toast.makeText(ctx, R.string.notif_denied, Toast.LENGTH_LONG).show()
         Reminders.sync(ctx)
     }
+
+    val restore = rememberBackupImport(replaces = false)
 
     fun finish() {
         val kg = if (weight.isBlank()) null else Fmt.parse(weight)
@@ -150,6 +153,10 @@ fun SetupScreen() {
                             Checkbox(checked = accepted, onCheckedChange = null)
                             Spacer(Modifier.size(12.dp))
                             Text(stringResource(R.string.disclaimer_accept), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Text(stringResource(R.string.restore_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = restore, enabled = accepted, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.restore_backup))
                         }
                     }
                     1 -> {

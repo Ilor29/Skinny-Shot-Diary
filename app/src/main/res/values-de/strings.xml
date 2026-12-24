@@ -214,7 +214,7 @@
     <string name="issue_title">Deine Daten</string>
     <string name="issue_restored">Die Datei mit deinen Einträgen war beschädigt. Pendia hat die Zweitschrift geladen. Schau kurz im Tagebuch nach, ob alles da ist.</string>
     <string name="issue_repaired">Einige Einträge waren beschädigt und ließen sich nicht lesen. Alle anderen sind noch da. Schau kurz im Tagebuch nach, was fehlt.</string>
-    <string name="issue_lost">Deine Einträge ließen sich nicht lesen. Wenn du eine Sicherung hast, richte Pendia kurz ein und spiel sie unter „Einstellungen → Daten importieren“ ein.</string>
+    <string name="issue_lost">Deine Einträge ließen sich nicht lesen. Wenn du eine Sicherung hast, tipp auf dem nächsten Bildschirm auf „Sicherung einspielen“.</string>
     <string name="import_too_new">Diese Sicherung stammt aus einer neueren Pendia-Version. Aktualisiere erst die App. Deine Daten sind unverändert.</string>
     <string name="import_broken">Diese Sicherung ist beschädigt (fehlerhafte Einträge: %1$d). Deine Daten sind unverändert.</string>
     <string name="import_summary">Spritzen: %1$d, Gewichte: %2$d, Beschwerden: %3$d, Blutzuckerwerte: %4$d</string>
@@ -228,4 +228,15 @@
     <string name="edit_glucose_title">Blutzucker bearbeiten</string>
     <string name="entry_med">Medikament</string>
     <string name="report_note">Notiz</string>
+    <string name="notif_action_missed">Was gilt jetzt?</string>
+    <string name="restore_backup">Sicherung einspielen</string>
+    <string name="restore_hint">Neues Handy? Hier kannst du deine Einträge aus einer Sicherung übernehmen.</string>
+    <string name="restore_confirm_title">Sicherung einspielen?</string>
+    <string name="restore_confirm_text">Die Sicherung enthält %1$s.</string>
+    <string name="backup_never">Noch keine Sicherung gespeichert.</string>
+    <string name="backup_last">Letzte Sicherung: %1$s</string>
+    <string name="backup_card_title">Einträge sichern</string>
+    <string name="backup_card_text">Deine Einträge liegen nur auf diesem Handy. Geht es verloren oder kaputt, sind sie weg.</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_later">In 2 Wochen erinnern</string>
 </resources>

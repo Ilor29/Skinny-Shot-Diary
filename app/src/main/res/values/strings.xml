@@ -218,7 +218,7 @@
     <string name="issue_title">Your data</string>
     <string name="issue_restored">The file with your entries was damaged. Pendia loaded its second copy. Please check your diary to see if everything is there.</string>
     <string name="issue_repaired">Some entries were damaged and could not be read. All others are still there. Please check your diary to see what is missing.</string>
-    <string name="issue_lost">Your entries could not be read. If you have a backup, set up Pendia quickly and restore it under “Settings → Import data”.</string>
+    <string name="issue_lost">Your entries could not be read. If you have a backup, tap “Restore a backup” on the next screen.</string>
     <string name="import_too_new">This backup comes from a newer version of Pendia. Update the app first. Your data has not been changed.</string>
     <string name="import_broken">This backup is damaged (faulty entries: %1$d). Your data has not been changed.</string>
     <string name="import_summary">injections: %1$d, weights: %2$d, symptoms: %3$d, blood sugar readings: %4$d</string>
@@ -232,4 +232,15 @@
     <string name="edit_glucose_title">Edit blood sugar</string>
     <string name="entry_med">Medicine</string>
     <string name="report_note">Note</string>
+    <string name="notif_action_missed">What applies now?</string>
+    <string name="restore_backup">Restore a backup</string>
+    <string name="restore_hint">New phone? You can bring back your entries from a backup here.</string>
+    <string name="restore_confirm_title">Restore this backup?</string>
+    <string name="restore_confirm_text">The backup contains %1$s.</string>
+    <string name="backup_never">No backup saved yet.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_card_title">Back up your entries</string>
+    <string name="backup_card_text">Your entries are only on this phone. If it is lost or broken, they are gone.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_later">Remind me in 2 weeks</string>
 </resources>

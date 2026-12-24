@@ -3,8 +3,8 @@
 Android-App (APK) für Menschen, die eine GLP-1-Spritze nutzen (Typ-2-Diabetes oder Übergewicht). Deutsch und Englisch, ohne Konto, alle Daten bleiben auf dem Handy.
 
 - [Marktrecherche v1](docs/recherche_v1.md)
-- [Konzept v3](docs/konzept_v3.md) (aktuell), [v2](docs/konzept_v2.md), [v1](docs/konzept_v1.md)
-- [Aufgabenliste 0.3.0](docs/aufgaben_v1.md)
+- [Konzept v4](docs/konzept_v4.md) (aktuell), [v3](docs/konzept_v3.md), [v2](docs/konzept_v2.md), [v1](docs/konzept_v1.md)
+- Aufgabenlisten: [0.4.0](docs/aufgaben_v2.md), [0.3.0](docs/aufgaben_v1.md)
 - [Screenshots](docs/screenshots/)
 - [Icon-Entwürfe](docs/icon/)
 - [Signierte Version bauen v1](docs/release_anleitung_v1.md)

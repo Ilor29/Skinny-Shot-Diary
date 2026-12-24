@@ -10,7 +10,7 @@ import app.pendia.data.SideEffectEntry
 import app.pendia.report.PdfReport
 import app.pendia.report.ReportLayout
 import app.pendia.report.ReportLayout.Style
-import app.pendia.ui.screens.writeBackup
+import app.pendia.ui.writeBackup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

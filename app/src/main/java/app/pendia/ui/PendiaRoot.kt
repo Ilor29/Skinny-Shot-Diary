@@ -49,7 +49,7 @@ private data class Tab(val label: Int, val icon: ImageVector)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PendiaRoot(repo: Repository) {
+fun PendiaRoot(repo: Repository, requested: String? = null, onRequestDone: () -> Unit = {}) {
     val data by repo.data.collectAsStateWithLifecycle()
     val issue by repo.loadIssue.collectAsStateWithLifecycle()
     issue?.let { LoadIssueDialog(it, repo::issueSeen) }
@@ -62,6 +62,12 @@ fun PendiaRoot(repo: Repository) {
     // Ein Stapel aus Bildschirm-Schlüsseln über den Tabs, z. B. "settings" → "faq:about"
     var stack by rememberSaveable { mutableStateOf(listOf<String>()) }
     val open: (String) -> Unit = { stack = stack + it }
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            if (stack.lastOrNull() != requested) stack = stack + requested
+            onRequestDone()
+        }
+    }
     // Merkt sich je Bildschirm, wie weit gescrollt war. Beim Schließen wird vergessen, damit Formulare leer starten.
     val states = rememberSaveableStateHolder()
     val stackKey = "${stack.size}:${stack.lastOrNull()}"
