@@ -59,6 +59,9 @@ android {
             it.setForkEvery(1)
             it.maxParallelForks = 2
             it.maxHeapSize = "2g"
+            // Robolectric lädt sein Android selbst nach, auch das vom Spiegel
+            it.systemProperty("robolectric.dependency.repo.id", "maven-central-spiegel")
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
     buildFeatures {
